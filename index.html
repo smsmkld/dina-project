@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مراقب ضربات القلب والصوت</title>
+<style>
+  :root{--bg:#0b1020;--card:#141b34;--line:#26305a;--text:#e8ecff;--mut:#8b95c9;--heart:#ff4d6d;--sound:#4dd6ff;--ok:#3ddc97}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+  h1{font-size:1.2rem;margin:0}
+  .status{font-size:.85rem;color:var(--mut)} .status b{color:var(--ok)}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button,select,input{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit}
+  button{cursor:pointer} button:hover{border-color:var(--sound)}
+  button.primary{background:var(--heart);border-color:var(--heart);color:#fff}
+  main{display:grid;gap:16px;padding:16px 20px;grid-template-columns:1fr}
+  @media(min-width:900px){main{grid-template-columns:260px 1fr}}
+  .stats{display:grid;gap:16px;align-content:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .label{color:var(--mut);font-size:.85rem}
+  .big{font-size:3.6rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .bpm{color:var(--heart)} .bpm.beat{animation:pulse .3s}
+  @keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .meter{height:14px;background:#0b1020;border-radius:8px;overflow:hidden;margin-top:8px}
+  .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--sound),var(--heart));transition:width .08s}
+  .charts{display:grid;gap:16px}
+  canvas{width:100%;height:200px;display:block;background:#0b1020;border-radius:10px}
+  .title{display:flex;justify-content:space-between;margin-bottom:8px;font-weight:600}
+  .hint{color:var(--mut);font-size:.8rem;line-height:1.7;margin-top:6px}
+  code{background:#0b1020;padding:2px 6px;border-radius:5px;direction:ltr;display:inline-block}
+  #wsurl{width:170px;direction:ltr}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>❤️ مراقب ضربات القلب والصوت</h1>
+    <div class="status">الحالة: <b id="status">غير متصل</b></div>
+  </div>
+  <div class="controls">
+    <select id="baud"><option>9600</option><option selected>115200</option></select>
+    <button class="primary" id="btnSerial">اتصال USB</button>
+    <input id="wsurl" value="ws://192.168.1.50:81" title="عنوان ESP32">
+    <button id="btnWs">اتصال WiFi</button>
+    <button id="btnDemo">تجربة</button>
+    <button id="btnStop">إيقاف</button>
+    <label><input type="checkbox" id="beep"> صوت مع كل نبضة</label>
+  </div>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="card">
+      <div class="label">معدل ضربات القلب (نبضة/دقيقة)</div>
+      <div class="big bpm" id="bpm">--</div>
+    </div>
+    <div class="card">
+      <div class="label">مستوى الصوت</div>
+      <div class="big" id="soundVal" style="color:var(--sound)">0</div>
+      <div class="meter"><i id="meter"></i></div>
+    </div>
+    <div class="card">
+      <div class="label">صيغة البيانات المطلوبة</div>
+      <div class="hint">كل سطر من الجهاز:<br><code>نبض,صوت</code> أو <code>نبض,صوت,bpm</code><br>
+      مثال: <code>512,230</code><br>لو مبعتيش bpm الموقع بيحسبه لوحده.</div>
+    </div>
+  </section>
+
+  <section class="charts">
+    <div class="card"><div class="title"><span>إشارة القلب</span><span class="label" id="hRaw"></span></div><canvas id="cHeart"></canvas></div>
+    <div class="card"><div class="title"><span>إشارة الصوت</span><span class="label" id="sRaw"></span></div><canvas id="cSound"></canvas></div>
+  </section>
+</main>
+
+<script>
+const N = 600; // نقاط الرسم
+const heartBuf = new Array(N).fill(null), soundBuf = new Array(N).fill(null);
+let recent = [];         // آخر قراءات للقلب (وقت، قيمة) لحساب النبض
+let beats = [];          // أوقات النبضات
+let lastBeat = 0, lastBpmFromDevice = null;
+let conn = null;         // {close()}
+let maxSound = 50;
+
+const $ = id => document.getElementById(id);
+const setStatus = t => $('status').textContent = t;
+
+function handleLine(line){
+  const p = line.trim().split(/[,\s;]+/).map(Number);
+  if(!p.length || p.some(isNaN)) return;
+  const [h, s = 0, b] = p;
+  push(h, s, b);
+}
+
+function push(h, s, bpmDev){
+  const now = performance.now();
+  heartBuf.push(h); heartBuf.shift();
+  soundBuf.push(s); soundBuf.shift();
+  $('hRaw').textContent = h; $('sRaw').textContent = s;
+
+  // الصوت
+  maxSound = Math.max(maxSound * 0.999, Math.abs(s), 50);
+  $('soundVal').textContent = Math.round(s);
+  $('meter').style.width = Math.min(100, Math.abs(s) / maxSound * 100) + '%';
+
+  // BPM
+  if(bpmDev != null && bpmDev > 0){ lastBpmFromDevice = bpmDev; $('bpm').textContent = Math.round(bpmDev); }
+  recent.push([now, h]);
+  while(recent.length && now - recent[0][0] > 3000) recent.shift();
+  if(recent.length > 20){
+    let mn = Infinity, mx = -Infinity;
+    for(const [,v] of recent){ if(v<mn)mn=v; if(v>mx)mx=v; }
+    const th = mn + (mx - mn) * 0.65;
+    const prev = recent[recent.length-2][1];
+    if(mx - mn > 15 && prev < th && h >= th && now - lastBeat > 300){
+      lastBeat = now; beats.push(now);
+      if(beats.length > 6) beats.shift();
+      onBeat();
+      if(beats.length >= 3 && bpmDev == null){
+        const iv = []; for(let i=1;i<beats.length;i++) iv.push(beats[i]-beats[i-1]);
+        const avg = iv.reduce((a,b)=>a+b)/iv.length;
+        const bpm = 60000/avg;
+        if(bpm > 30 && bpm < 220) $('bpm').textContent = Math.round(bpm);
+      }
+    }
+  }
+}
+
+function onBeat(){
+  const el = $('bpm'); el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat');
+  if($('beep').checked) beep();
+}
+let actx;
+function beep(){
+  actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = 880; g.gain.value = .08;
+  o.connect(g); g.connect(actx.destination);
+  o.start(); o.stop(actx.currentTime + .06);
+}
+
+// الرسم
+function draw(canvas, buf, color){
+  const dpr = devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if(canvas.width !== w*dpr){ canvas.width = w*dpr; canvas.height = h*dpr; }
+  const c = canvas.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  c.clearRect(0,0,w,h);
+  c.strokeStyle = '#1b2447'; c.lineWidth = 1;
+  for(let x=0;x<w;x+=40){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,h); c.stroke(); }
+  for(let y=0;y<h;y+=40){ c.beginPath(); c.moveTo(0,y); c.lineTo(w,y); c.stroke(); }
+  const vals = buf.filter(v => v !== null);
+  if(vals.length < 2) return;
+  let mn = Math.min(...vals), mx = Math.max(...vals);
+  if(mx - mn < 10){ const m=(mx+mn)/2; mn=m-5; mx=m+5; }
+  c.strokeStyle = color; c.lineWidth = 2; c.lineJoin = 'round';
+  c.shadowColor = color; c.shadowBlur = 8;
+  c.beginPath();
+  let started = false;
+  buf.forEach((v,i) => {
+    if(v === null) return;
+    const x = w - (N - 1 - i) / (N - 1) * w; // الأحدث على اليمين
+    const y = h - 10 - (v - mn) / (mx - mn) * (h - 20);
+    started ? c.lineTo(x,y) : (c.moveTo(x,y), started = true);
+  });
+  c.stroke();
+}
+(function loop(){
+  draw($('cHeart'), heartBuf, '#ff4d6d');
+  draw($('cSound'), soundBuf, '#4dd6ff');
+  requestAnimationFrame(loop);
+})();
+
+// الاتصالات
+async function stop(){
+  if(conn){ try{ await conn.close(); }catch(e){} conn = null; }
+  setStatus('غير متصل');
+}
+function reset(){
+  heartBuf.fill(null); soundBuf.fill(null); recent = []; beats = [];
+  $('bpm').textContent = '--';
+}
+
+$('btnSerial').onclick = async () => {
+  if(!('serial' in navigator)){ alert('المتصفح مش بيدعم USB. استخدمي Chrome أو Edge على الكمبيوتر.'); return; }
+  await stop(); reset();
+  try{
+    const port = await navigator.serial.requestPort();
+    await port.open({baudRate: +$('baud').value});
+    setStatus('متصل بـ USB');
+    const dec = new TextDecoderStream();
+    const closed = port.readable.pipeTo(dec.writable).catch(()=>{});
+    const reader = dec.readable.getReader();
+    let alive = true, buf = '';
+    conn = { close: async () => { alive = false; try{ await reader.cancel(); }catch(e){} await closed; try{ await port.close(); }catch(e){} } };
+    while(alive){
+      const {value, done} = await reader.read();
+      if(done) break;
+      buf += value; const lines = buf.split('\n'); buf = lines.pop();
+      lines.forEach(handleLine);
+    }
+  }catch(e){ setStatus('خطأ: ' + e.message); }
+};
+
+$('btnWs').onclick = async () => {
+  await stop(); reset();
+  const ws = new WebSocket($('wsurl').value);
+  ws.onopen = () => setStatus('متصل بـ WiFi');
+  ws.onmessage = e => String(e.data).split('\n').forEach(handleLine);
+  ws.onerror = () => setStatus('فشل الاتصال');
+  ws.onclose = () => setStatus('غير متصل');
+  conn = { close: () => ws.close() };
+};
+
+$('btnDemo').onclick = async () => {
+  await stop(); reset(); setStatus('وضع تجريبي');
+  let t = 0;
+  const id = setInterval(() => {
+    t += 0.01;
+    const bpm = 72 + 6*Math.sin(t*0.2), ph = (t * bpm/60) % 1;
+    const g = (c,w,a) => a*Math.exp(-Math.pow((ph-c)/w,2));
+    const ecg = 500 + g(.18,.03,60) - g(.30,.012,60) + g(.33,.012,380) - g(.36,.012,90) + g(.55,.05,110) + (Math.random()-.5)*8;
+    const snd = Math.max(0, 120 + 100*Math.sin(t*3) * Math.random() + (Math.random()<.02?300:0));
+    push(ecg, snd);
+  }, 10);
+  conn = { close: () => clearInterval(id) };
+};
+
+$('btnStop').onclick = stop;
+</script>
+</body>
+</html>
