@@ -184,6 +184,52 @@ $('tabs').addEventListener('click', e => {
 renderBars($('bars'), trend.today.labels, trend.today.data);
 renderBars($('bars2'), ['8AM','9AM','10AM','11AM','12PM','1PM','2PM'], [68,72,70,78,74,71,69]);
 
+/* ===== Direct Gemini call (key stays in this browser only) ===== */
+const getKey = () => { try { return localStorage.getItem('pulsecare_key') || ''; } catch (e) { return ''; } };
+const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
+function systemPrompt(v){
+  return [
+    'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
+    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM.',
+    '',
+    'Rules:',
+    '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 6 sentences).',
+    "- Reply in the same language and dialect the user writes in (Egyptian Arabic if they write Egyptian Arabic).",
+    '- Your scope is ONLY health: heart health, medical questions, symptoms, sleep, stress, anxiety, exercise, nutrition and wellbeing. If the user asks about anything unrelated (programming, homework, news, etc.), politely say you can only help with health and heart topics.',
+    '- Use the live readings when they help (for example, say if the BPM is normal or a bit high).',
+    '- You are not a doctor and cannot diagnose. If the user mentions chest pain, fainting, trouble breathing, or the BPM is far outside the normal range, tell them to contact a doctor or emergency services right away.'
+  ].join('\n');
+}
+async function askGeminiDirect(v){
+  const contents = history.slice(-10).map(m => ({role: m.role === 'assistant' ? 'model' : 'user', parts: [{text: m.content.slice(0, 1000)}]}));
+  let lastErr = 'unknown error';
+  for (const model of GEMINI_MODELS){
+    const cfg = {maxOutputTokens: 1000};
+    if (model.indexOf('gemini-2.5') === 0) cfg.thinkingConfig = {thinkingBudget: 0};
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'x-goog-api-key': getKey()},
+        signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({systemInstruction: {parts: [{text: systemPrompt(v)}]}, contents, generationConfig: cfg})
+      });
+      const d = await r.json();
+      if (r.ok){
+        const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+        const text = parts.map(p => p.text || '').join('').trim();
+        if (text) return text;
+        lastErr = 'Empty reply'; continue;
+      }
+      lastErr = (d.error && d.error.message) || ('HTTP ' + r.status);
+      if (r.status === 403 || (r.status === 400 && /api key/i.test(lastErr))) throw new Error('The API key is not valid. Check it in Settings.');
+    } catch (e) {
+      if (/API key is not valid/.test(e.message)) throw e;
+      lastErr = e.name === 'TimeoutError' ? 'The assistant took too long. Please try again.' : e.message;
+    }
+  }
+  throw new Error(lastErr);
+}
+
 /* ===== AI assistant (real AI through our backend: POST /api/chat) ===== */
 const history = [];
 let waiting = false;
@@ -206,21 +252,23 @@ async function ask(text){
   history.push({role: 'user', content: text});
   const avg = Math.round(readings.reduce((a, b) => a + b) / readings.length);
   let reply;
+  const vitals = {bpm, avg, max: Math.max(95, ...readings), min: Math.min(58, ...readings), minutes: Math.floor(seconds / 60)};
   try {
-    const r = await fetch((window.PULSECARE_API || '') + '/api/chat', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      signal: AbortSignal.timeout(45000),
-      body: JSON.stringify({
-        messages: history,
-        vitals: {bpm, avg, max: Math.max(95, ...readings), min: Math.min(58, ...readings), minutes: Math.floor(seconds / 60)}
-      })
-    });
-    let data;
-    try { data = await r.json(); }
-    catch (e) { throw new Error('The assistant server is not running here. Start it with start.bat (http://localhost:3000), or set the server address in config.js.'); }
-    if (!r.ok) throw new Error(data.error || 'Request failed');
-    reply = data.reply;
+    if (getKey()) {
+      reply = await askGeminiDirect(vitals);          // key saved in this browser (Settings)
+    } else {
+      const r = await fetch((window.PULSECARE_API || '') + '/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        signal: AbortSignal.timeout(45000),
+        body: JSON.stringify({messages: history, vitals})
+      });
+      let data;
+      try { data = await r.json(); }
+      catch (e) { throw new Error('No assistant yet. Open Settings and paste your Gemini API key (or run start.bat).'); }
+      if (!r.ok) throw new Error(data.error || 'Request failed');
+      reply = data.reply;
+    }
     history.push({role: 'assistant', content: reply});
   } catch (err) {
     console.error(err);
@@ -251,6 +299,12 @@ $('setName').oninput = e => { S.name = e.target.value.trim() || 'User'; save(); 
 $('setLow').onchange = e => { S.low = Number(e.target.value) || 60; save(); applySettings(); };
 $('setHigh').onchange = e => { S.high = Number(e.target.value) || 100; save(); applySettings(); };
 $('setSound').onchange = e => setSound(e.target.checked);
+$('setKey').value = getKey();
+$('setKey').onchange = e => {
+  const v = e.target.value.trim();
+  try { v ? localStorage.setItem('pulsecare_key', v) : localStorage.removeItem('pulsecare_key'); } catch (err) {}
+  $('keyMsg').textContent = v ? '✔ Key saved in this browser only.' : 'Key removed.';
+};
 
 /* ===== Start ===== */
 setRunning(true);

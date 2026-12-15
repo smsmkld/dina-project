@@ -157,7 +157,7 @@ tr + tr td{border-top:1px solid var(--line)}
 
 /* ---------- Settings ---------- */
 .set-row{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);gap:12px}
-.set-row input[type=text],.set-row input:not([type]),.set-row input[type=number]{padding:9px 14px;border:1px solid var(--line);border-radius:10px;width:160px;outline:0}
+.set-row input[type=text],.set-row input[type=password],.set-row input:not([type]),.set-row input[type=number]{padding:9px 14px;border:1px solid var(--line);border-radius:10px;width:160px;outline:0}
 .set-row input:focus{border-color:var(--blue)}
 .set-row input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue)}
 
