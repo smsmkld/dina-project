@@ -77,7 +77,7 @@ function lubDub(){
 }
 function setSound(v){
   sound = v; S.sound = v; save();
-  all('.js-sound').forEach(b => b.textContent = v ? '🔊' : '🔇');
+  all('.js-sound').forEach(b => b.innerHTML = v ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>');
   $('setSound').checked = v;
 }
 all('.js-sound').forEach(b => b.onclick = () => setSound(!sound));
@@ -122,7 +122,7 @@ function loop(now){
 function applyStatus(){
   const ok = bpm >= S.low && bpm <= S.high;
   all('.js-status').forEach(s => {
-    s.textContent = ok ? '✔ Normal Range' : '⚠ Out of Range';
+    s.innerHTML = ok ? '<i class="fa-solid fa-circle-check"></i> Normal Range' : '<i class="fa-solid fa-triangle-exclamation"></i> Out of Range';
     s.className = 'badge js-status ' + (ok ? 'ok' : 'warn');
   });
 }
@@ -145,7 +145,7 @@ setInterval(tick, 1000);
 function renderHistory(){
   $('histBody').innerHTML = log.slice(-30).reverse().map(r => {
     const ok = r.bpm >= S.low && r.bpm <= S.high;
-    return '<tr><td>' + r.time + '</td><td><b>' + r.bpm + '</b></td><td>' + (ok ? '✔ Normal' : '⚠ Out of range') + '</td></tr>';
+    return '<tr><td>' + r.time + '</td><td><b>' + r.bpm + '</b></td><td>' + (ok ? '<i class="fa-solid fa-circle-check"></i> Normal' : '<i class="fa-solid fa-triangle-exclamation"></i> Out of range') + '</td></tr>';
   }).join('') || '<tr><td colspan="3">No readings yet.</td></tr>';
 }
 setInterval(() => {
@@ -159,8 +159,8 @@ function setRunning(v){
   running = v;
   $('startBtn').classList.toggle('on', v);
   $('pauseBtn').classList.toggle('on', !v);
-  all('.js-live').forEach(b => { b.textContent = v ? '● Live' : '❚❚ Paused'; b.classList.toggle('off', !v); });
-  all('.js-sensor').forEach(s => s.textContent = v ? '✔ Active' : '○ Idle');
+  all('.js-live').forEach(b => { b.innerHTML = v ? '<i class="fa-solid fa-circle"></i> Live' : '<i class="fa-solid fa-pause"></i> Paused'; b.classList.toggle('off', !v); });
+  all('.js-sensor').forEach(s => s.innerHTML = v ? '<i class="fa-solid fa-circle-check"></i> Active' : '<i class="fa-regular fa-circle"></i> Idle');
 }
 $('startBtn').onclick = () => setRunning(true);
 $('pauseBtn').onclick = () => setRunning(false);
@@ -195,38 +195,59 @@ function systemPrompt(v){
     'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM.',
     '',
     'Rules:',
-    '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 6 sentences).',
+    '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 4 short sentences).',
     "- Reply in the same language and dialect the user writes in (Egyptian Arabic if they write Egyptian Arabic).",
     '- Your scope is ONLY health: heart health, medical questions, symptoms, sleep, stress, anxiety, exercise, nutrition and wellbeing. If the user asks about anything unrelated (programming, homework, news, etc.), politely say you can only help with health and heart topics.',
     '- Use the live readings when they help (for example, say if the BPM is normal or a bit high).',
     '- You are not a doctor and cannot diagnose. If the user mentions chest pain, fainting, trouble breathing, or the BPM is far outside the normal range, tell them to contact a doctor or emergency services right away.'
   ].join('\n');
 }
-async function askGeminiDirect(v){
+async function askGeminiDirect(v, onText){
   const contents = history.slice(-10).map(m => ({role: m.role === 'assistant' ? 'model' : 'user', parts: [{text: m.content.slice(0, 1000)}]}));
   let lastErr = 'unknown error';
   for (const model of GEMINI_MODELS){
-    const cfg = {maxOutputTokens: 1000};
+    const cfg = {maxOutputTokens: 500};
     if (model.indexOf('gemini-2.5') === 0) cfg.thinkingConfig = {thinkingBudget: 0};
+    const ctl = new AbortController();
+    let timer = setTimeout(() => ctl.abort(), 12000);          // no first word in 12 s -> try next model
+    let text = '';
     try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-        method: 'POST',
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':streamGenerateContent?alt=sse', {
+        method: 'POST', signal: ctl.signal,
         headers: {'Content-Type': 'application/json', 'x-goog-api-key': getKey()},
-        signal: AbortSignal.timeout(15000),
         body: JSON.stringify({systemInstruction: {parts: [{text: systemPrompt(v)}]}, contents, generationConfig: cfg})
       });
-      const d = await r.json();
-      if (r.ok){
-        const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
-        const text = parts.map(p => p.text || '').join('').trim();
-        if (text) return text;
-        lastErr = 'Empty reply'; continue;
+      if (!r.ok){
+        let d = {}; try { d = await r.json(); } catch (e) {}
+        lastErr = (d.error && d.error.message) || ('HTTP ' + r.status);
+        if (r.status === 403 || (r.status === 400 && /api key/i.test(lastErr))) throw new Error('The API key is not valid. Check it in Settings.');
+        continue;
       }
-      lastErr = (d.error && d.error.message) || ('HTTP ' + r.status);
-      if (r.status === 403 || (r.status === 400 && /api key/i.test(lastErr))) throw new Error('The API key is not valid. Check it in Settings.');
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      let buf = '';
+      for (;;){
+        const {value, done} = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, {stream: true});
+        const lines = buf.split('\n'); buf = lines.pop();
+        for (const line of lines){
+          if (line.indexOf('data:') !== 0) continue;
+          try {
+            const d = JSON.parse(line.slice(5));
+            const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+            const piece = parts.map(p => p.text || '').join('');
+            if (piece){ clearTimeout(timer); text += piece; if (onText) onText(text); }
+          } catch (e) {}
+        }
+      }
+      clearTimeout(timer);
+      if (text.trim()) return text.trim();
+      lastErr = 'Empty reply';
     } catch (e) {
+      clearTimeout(timer);
       if (/API key is not valid/.test(e.message)) throw e;
-      lastErr = e.name === 'TimeoutError' ? 'The assistant took too long. Please try again.' : e.message;
+      if (text.trim()) return text.trim();                      // got part of an answer: keep it
+      lastErr = e.name === 'AbortError' ? 'The assistant took too long. Please try again.' : e.message;
     }
   }
   throw new Error(lastErr);
@@ -242,7 +263,7 @@ function addMsg(role, text){
   $('log').appendChild(d); $('log').scrollTop = $('log').scrollHeight;
   return d;
 }
-addMsg('bot', "Hi! I'm your wellbeing assistant. Tell me how you're feeling. 💙");
+addMsg('bot', "Hi! I'm your wellbeing assistant. Tell me how you're feeling.");
 
 async function ask(text){
   if (waiting || !text) return;
@@ -257,7 +278,9 @@ async function ask(text){
   const vitals = {bpm, avg, max: Math.max(95, ...readings), min: Math.min(58, ...readings), minutes: Math.floor(seconds / 60)};
   try {
     if (getKey()) {
-      reply = await askGeminiDirect(vitals);          // key saved in this browser (Settings)
+      reply = await askGeminiDirect(vitals, t => {
+        pending.textContent = t; $('bubble').textContent = t; $('log').scrollTop = $('log').scrollHeight;
+      });          // key saved in this browser (Settings)
     } else {
       const r = await fetch((window.PULSECARE_API || '') + '/api/chat', {
         method: 'POST',
@@ -275,7 +298,7 @@ async function ask(text){
   } catch (err) {
     console.error(err);
     history.pop();
-    reply = '⚠️ ' + (err.name === 'TimeoutError' ? 'The assistant took too long. Please try again.' : err.message);
+    reply = 'Error: ' + (err.name === 'TimeoutError' ? 'The assistant took too long. Please try again.' : err.message);
   }
   pending.textContent = reply;
   $('bubble').textContent = reply;
@@ -305,7 +328,7 @@ $('setKey').value = getKey();
 $('setKey').onchange = e => {
   const v = e.target.value.trim();
   try { v ? localStorage.setItem('pulsecare_key', v) : localStorage.removeItem('pulsecare_key'); } catch (err) {}
-  $('keyMsg').textContent = v ? '✔ Key saved in this browser only.' : 'Key removed.';
+  $('keyMsg').textContent = v ? 'Key saved in this browser only.' : 'Key removed.';
 };
 
 /* ===== Start ===== */

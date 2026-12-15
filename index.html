@@ -6,6 +6,7 @@
   <title>PulseCare | Smart Heart Monitor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,47 +15,47 @@
   <!-- Sidebar -->
   <aside class="sidebar">
     <div class="brand">
-      <div class="logo">💙</div>
+      <div class="logo"><i class="fa-solid fa-heart-pulse"></i></div>
       <h1>PulseCare</h1>
       <p>Smart Heart Monitor</p>
     </div>
     <nav class="nav">
-      <a data-view="dashboard" href="#dashboard">🏠 Dashboard</a>
-      <a data-view="live" href="#live">📈 Live Monitoring</a>
-      <a data-view="daily" href="#daily">📊 Daily Overview</a>
-      <a data-view="ai" href="#ai">🤖 AI Assistant</a>
-      <a data-view="history" href="#history">🕘 History</a>
-      <a data-view="device" href="#device">🔲 Device Status</a>
-      <a data-view="settings" href="#settings">⚙️ Settings</a>
+      <a data-view="dashboard" href="#dashboard"><i class="fa-solid fa-house"></i> Dashboard</a>
+      <a data-view="live" href="#live"><i class="fa-solid fa-chart-line"></i> Live Monitoring</a>
+      <a data-view="daily" href="#daily"><i class="fa-solid fa-chart-column"></i> Daily Overview</a>
+      <a data-view="ai" href="#ai"><i class="fa-solid fa-robot"></i> AI Assistant</a>
+      <a data-view="history" href="#history"><i class="fa-solid fa-clock-rotate-left"></i> History</a>
+      <a data-view="device" href="#device"><i class="fa-solid fa-microchip"></i> Device Status</a>
+      <a data-view="settings" href="#settings"><i class="fa-solid fa-gear"></i> Settings</a>
     </nav>
-    <p class="tagline">Your Heart...<br>Our Care ❤️</p>
+    <p class="tagline">Your Heart...<br>Our Care <i class="fa-solid fa-heart"></i></p>
     <div class="esp"><span class="dot"></span> <b>ESP32 Connected</b><br><small>Last Sync: <span data-k="sync">10:24 AM</span></small></div>
   </aside>
 
   <main class="main">
     <header class="topbar">
       <input type="search" placeholder="Search anything...">
-      <button class="bell" aria-label="Notifications">🔔<i></i></button>
-      <div class="avatar">👩</div>
+      <button class="bell" aria-label="Notifications"><i class="fa-solid fa-bell"></i><i></i></button>
+      <div class="avatar"><i class="fa-solid fa-user"></i></div>
     </header>
 
     <!-- ================= DASHBOARD ================= -->
     <div class="view" id="v-dashboard">
       <section class="hero">
         <div>
-          <h2>Hello, <span id="heroName">User</span>! 👋</h2>
-          <p>Take a deep breath. You're doing great today! ♡</p>
+          <h2>Hello, <span id="heroName">User</span>! <i class="fa-solid fa-hand"></i></h2>
+          <p>Take a deep breath. You're doing great today! <i class="fa-regular fa-heart"></i></p>
         </div>
-        <div class="hero-heart">💙</div>
+        <div class="hero-heart"><i class="fa-solid fa-heart-pulse"></i></div>
       </section>
 
       <div class="grid">
         <div class="col">
           <section class="card hr-card">
             <div class="card-head">
-              <h3>❤️ Heart Rate</h3>
+              <h3><i class="fa-solid fa-heart"></i> Heart Rate</h3>
               <div>
-                <button class="sound js-sound" title="Heartbeat sound">🔇</button>
+                <button class="sound js-sound" title="Heartbeat sound"><i class="fa-solid fa-volume-xmark"></i></button>
                 <span class="badge live js-live">● Live</span>
               </div>
             </div>
@@ -69,8 +70,8 @@
                   <circle class="g-bg" cx="100" cy="100" r="82"/>
                   <circle class="g-val" id="gVal" cx="100" cy="100" r="82"/>
                 </svg>
-                <div class="g-text"><span class="heart js-heart">💙</span><strong data-k="bpm">72</strong><small>BPM</small></div>
-                <span class="badge ok js-status">✔ Normal Range</span>
+                <div class="g-text"><span class="heart js-heart"><i class="fa-solid fa-heart"></i></span><strong data-k="bpm">72</strong><small>BPM</small></div>
+                <span class="badge ok js-status"><i class="fa-solid fa-circle-check"></i> Normal Range</span>
               </div>
               <div class="chart-wrap"><canvas id="ecg" width="600" height="260"></canvas></div>
             </div>
@@ -78,26 +79,26 @@
 
           <div class="row2">
             <section class="card">
-              <h3>⚡ Quick Actions</h3>
+              <h3><i class="fa-solid fa-bolt"></i> Quick Actions</h3>
               <div class="actions">
-                <button id="startBtn">▶<span>Start Monitoring</span></button>
-                <button id="pauseBtn">⏸<span>Pause</span></button>
-                <button id="histBtn">📊<span>View History</span></button>
+                <button id="startBtn"><i class="fa-solid fa-play"></i><span>Start Monitoring</span></button>
+                <button id="pauseBtn"><i class="fa-solid fa-pause"></i><span>Pause</span></button>
+                <button id="histBtn"><i class="fa-solid fa-chart-column"></i><span>View History</span></button>
               </div>
             </section>
             <section class="card">
-              <div class="card-head"><h3>🔲 Device Status</h3><a class="more" href="#device">›</a></div>
+              <div class="card-head"><h3><i class="fa-solid fa-microchip"></i> Device Status</h3><a class="more" href="#device">›</a></div>
               <ul class="status">
                 <li>Connection Status <span class="badge ok">● Connected</span></li>
-                <li>Sensor Status <span class="ok-text js-sensor">✔ Active</span></li>
-                <li>Battery Level <span>🔋 <b>85%</b></span></li>
+                <li>Sensor Status <span class="ok-text js-sensor"><i class="fa-solid fa-circle-check"></i> Active</span></li>
+                <li>Battery Level <span><i class="fa-solid fa-battery-three-quarters"></i> <b>85%</b></span></li>
               </ul>
             </section>
           </div>
 
           <section class="card">
             <div class="card-head">
-              <h3>📊 Health Trend</h3>
+              <h3><i class="fa-solid fa-chart-column"></i> Health Trend</h3>
               <div class="tabs" id="tabs">
                 <button class="on" data-r="today">Today</button>
                 <button data-r="week">Week</button>
@@ -110,7 +111,7 @@
 
         <div class="col">
           <section class="card">
-            <h3>📅 Today's Summary</h3>
+            <h3><i class="fa-solid fa-calendar-day"></i> Today's Summary</h3>
             <div class="sum">
               <div><b><span data-k="avg">72</span> BPM</b><small>Average</small></div>
               <div class="hi"><b><span data-k="max">95</span> BPM</b><small>Highest</small></div>
@@ -120,22 +121,22 @@
           </section>
 
           <section class="card ai">
-            <h3>🙂 AI Wellbeing Assistant</h3>
+            <h3><i class="fa-solid fa-face-smile"></i> AI Wellbeing Assistant</h3>
             <div class="ai-top">
-              <div class="bubble" id="bubble">Feeling stressed? Try a short breathing exercise. 🌿</div>
-              <div class="robot">🤖</div>
+              <div class="bubble" id="bubble">Feeling stressed? Try a short breathing exercise.</div>
+              <div class="robot"><i class="fa-solid fa-robot"></i></div>
             </div>
             <div class="chips">
               <button data-m="I feel anxious">I feel anxious</button>
               <button data-m="Help me relax">Help me relax</button>
               <button data-m="Motivation please">Motivation please</button>
             </div>
-            <form class="chatform"><input placeholder="Type your message..." autocomplete="off"><button>➤</button></form>
+            <form class="chatform"><input placeholder="Type your message..." autocomplete="off"><button aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button></form>
           </section>
 
           <section class="card healthy">
-            <div class="hands">🫶</div>
-            <div><h3>A Healthy Heart...<br>A Happier You 💙</h3><p>Keep monitoring, stay mindful, and take care of yourself.</p></div>
+            <div class="hands"><i class="fa-solid fa-hand-holding-heart"></i></div>
+            <div><h3>A Healthy Heart...<br>A Happier You <i class="fa-solid fa-heart"></i></h3><p>Keep monitoring, stay mindful, and take care of yourself.</p></div>
           </section>
         </div>
       </div>
@@ -145,16 +146,16 @@
     <div class="view" id="v-live" hidden>
       <section class="card">
         <div class="card-head">
-          <h3>📈 Live Monitoring</h3>
+          <h3><i class="fa-solid fa-chart-line"></i> Live Monitoring</h3>
           <div>
-            <button class="sound js-sound" title="Heartbeat sound">🔇</button>
+            <button class="sound js-sound" title="Heartbeat sound"><i class="fa-solid fa-volume-xmark"></i></button>
             <span class="badge live js-live">● Live</span>
           </div>
         </div>
         <div class="live-top">
-          <div class="big-num"><span class="heart js-heart">💙</span><strong data-k="bpm">72</strong><small>BPM</small></div>
-          <span class="badge ok js-status">✔ Normal Range</span>
-          <div class="live-btns"><button class="btn" data-act="start">▶ Start</button><button class="btn" data-act="pause">⏸ Pause</button></div>
+          <div class="big-num"><span class="heart js-heart"><i class="fa-solid fa-heart"></i></span><strong data-k="bpm">72</strong><small>BPM</small></div>
+          <span class="badge ok js-status"><i class="fa-solid fa-circle-check"></i> Normal Range</span>
+          <div class="live-btns"><button class="btn" data-act="start"><i class="fa-solid fa-play"></i> Start</button><button class="btn" data-act="pause"><i class="fa-solid fa-pause"></i> Pause</button></div>
         </div>
         <canvas id="ecg2" width="1000" height="340"></canvas>
       </section>
@@ -163,7 +164,7 @@
     <!-- ================= DAILY OVERVIEW ================= -->
     <div class="view" id="v-daily" hidden>
       <section class="card">
-        <h3>📅 Daily Overview</h3>
+        <h3><i class="fa-solid fa-calendar-day"></i> Daily Overview</h3>
         <div class="sum sum4">
           <div><b><span data-k="avg">72</span> BPM</b><small>Average</small></div>
           <div class="hi"><b><span data-k="max">95</span> BPM</b><small>Highest</small></div>
@@ -172,7 +173,7 @@
         </div>
       </section>
       <section class="card" style="margin-top:20px">
-        <h3>🕒 Average BPM by hour</h3>
+        <h3><i class="fa-solid fa-clock"></i> Average BPM by hour</h3>
         <div class="bars" id="bars2" style="margin-top:14px"></div>
       </section>
     </div>
@@ -180,21 +181,21 @@
     <!-- ================= AI ASSISTANT ================= -->
     <div class="view" id="v-ai" hidden>
       <section class="card ai">
-        <h3>🙂 AI Wellbeing Assistant</h3>
+        <h3><i class="fa-solid fa-face-smile"></i> AI Wellbeing Assistant</h3>
         <div class="log" id="log"></div>
         <div class="chips">
           <button data-m="I feel anxious">I feel anxious</button>
           <button data-m="Help me relax">Help me relax</button>
           <button data-m="Motivation please">Motivation please</button>
         </div>
-        <form class="chatform"><input placeholder="Type your message..." autocomplete="off"><button>➤</button></form>
+        <form class="chatform"><input placeholder="Type your message..." autocomplete="off"><button aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button></form>
       </section>
     </div>
 
     <!-- ================= HISTORY ================= -->
     <div class="view" id="v-history" hidden>
       <section class="card">
-        <h3>🕘 History</h3>
+        <h3><i class="fa-solid fa-clock-rotate-left"></i> History</h3>
         <p class="note">A new reading is saved every 5 seconds while monitoring is running.</p>
         <div class="table-wrap">
           <table>
@@ -208,13 +209,13 @@
     <!-- ================= DEVICE STATUS ================= -->
     <div class="view" id="v-device" hidden>
       <section class="card">
-        <h3>🔲 Device Status</h3>
+        <h3><i class="fa-solid fa-microchip"></i> Device Status</h3>
         <ul class="status big">
           <li>Device <b>ESP32</b></li>
           <li>Connection Status <span class="badge ok">● Connected</span></li>
-          <li>Sensor Status <span class="ok-text js-sensor">✔ Active</span></li>
-          <li>Battery Level <span>🔋 <b>85%</b></span></li>
-          <li>Signal Strength <span>📶 <b>Strong</b></span></li>
+          <li>Sensor Status <span class="ok-text js-sensor"><i class="fa-solid fa-circle-check"></i> Active</span></li>
+          <li>Battery Level <span><i class="fa-solid fa-battery-three-quarters"></i> <b>85%</b></span></li>
+          <li>Signal Strength <span><i class="fa-solid fa-signal"></i> <b>Strong</b></span></li>
           <li>Last Sync <b data-k="sync">10:24 AM</b></li>
         </ul>
       </section>
@@ -223,7 +224,7 @@
     <!-- ================= SETTINGS ================= -->
     <div class="view" id="v-settings" hidden>
       <section class="card">
-        <h3>⚙️ Settings</h3>
+        <h3><i class="fa-solid fa-gear"></i> Settings</h3>
         <div class="set-row"><label for="setName">Your name</label><input id="setName" maxlength="20"></div>
         <div class="set-row"><label for="setLow">Normal range: minimum BPM</label><input id="setLow" type="number" min="30" max="100"></div>
         <div class="set-row"><label for="setHigh">Normal range: maximum BPM</label><input id="setHigh" type="number" min="60" max="220"></div>

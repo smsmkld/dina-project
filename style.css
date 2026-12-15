@@ -38,7 +38,7 @@ input{font:inherit;color:inherit}
 .topbar input{flex:1;max-width:420px;padding:11px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;outline:0}
 .topbar input:focus{border-color:var(--blue)}
 .bell{margin-left:auto;position:relative;width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:var(--shadow);font-size:1.1rem}
-.bell i{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid #fff}
+.bell > i:last-child{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid #fff}
 .avatar{width:42px;height:42px;border-radius:50%;background:var(--blue-l);display:grid;place-items:center;font-size:1.3rem}
 
 /* ---------- Hero ---------- */
@@ -213,3 +213,26 @@ tr + tr td{border-top:1px solid var(--line)}
   .actions button span{font-size:.68rem}
   th,td{padding:10px}
 }
+
+/* ---------- Font Awesome tweaks ---------- */
+.nav a i{width:1.4em;text-align:center;margin-right:4px}
+.logo i,.hero-heart i,.robot i,.hands i{line-height:1}
+.hero-heart{color:var(--blue)}
+.robot{color:var(--blue)}
+.hands{color:#fff}
+.heart{color:var(--blue)}
+.big-num .heart{color:var(--blue)}
+.card h3 > i{color:var(--blue);margin-right:6px}
+.bell{color:#f59e0b}
+.avatar{color:var(--blue)}
+.sound{color:var(--blue-d)}
+.badge i{font-size:.85em;margin-right:3px}
+.badge.live i{font-size:.6em;vertical-align:middle}
+.actions button i{font-size:1.3rem}
+.chatform button i{font-size:.95rem}
+.btn i{margin-right:6px}
+.status li i{margin-right:3px}
+.healthy h3 i{color:#fff}
+.hero-heart{font-size:3rem}
+.hands{font-size:3rem}
+.robot{font-size:2.4rem}
