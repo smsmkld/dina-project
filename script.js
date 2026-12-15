@@ -216,7 +216,9 @@ async function ask(text){
         vitals: {bpm, avg, max: Math.max(95, ...readings), min: Math.min(58, ...readings), minutes: Math.floor(seconds / 60)}
       })
     });
-    const data = await r.json();
+    let data;
+    try { data = await r.json(); }
+    catch (e) { throw new Error('The assistant server is not running here. Start the site with start.bat and open http://localhost:3000 (GitHub Pages cannot run the assistant).'); }
     if (!r.ok) throw new Error(data.error || 'Request failed');
     reply = data.reply;
     history.push({role: 'assistant', content: reply});
