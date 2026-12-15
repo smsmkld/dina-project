@@ -1,0 +1,124 @@
+// PulseCare backend: serves the site + a /api/chat endpoint that talks to Google Gemini (free tier).
+// It tries several Gemini models automatically, so you never have to test them by hand.
+// Run with start.bat, then open http://localhost:3000
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const PORT = process.env.PORT || 3000;
+const KEY = process.env.GEMINI_API_KEY;                      // secret: lives only in .env
+const TIMEOUT_MS = Number(process.env.TIMEOUT_MS) || 10000;  // max wait per model
+
+// Models are tried in this order until one answers. (GEMINI_MODEL in .env, if set, goes first.)
+const MODELS = Array.from(new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'].filter(Boolean)));
+let best = null;                                              // remembers the last model that worked
+
+const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/script.js': 'script.js' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+
+function buildSystem(v) {
+  return [
+    'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
+    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM.',
+    '',
+    'Rules:',
+    '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 6 sentences).',
+    '- Reply in the same language and dialect the user writes in (Egyptian Arabic if they write Egyptian Arabic).',
+    '- Your scope is ONLY health: heart health, medical questions, symptoms, sleep, stress, anxiety, exercise, nutrition and wellbeing. If the user asks about anything unrelated (programming, homework, news, etc.), politely say you can only help with health and heart topics.',
+    '- Use the live readings when they help (for example, say if the BPM is normal or a bit high).',
+    '- You are not a doctor and cannot diagnose. If the user mentions chest pain, fainting, trouble breathing, or the BPM is far outside the normal range, tell them to contact a doctor or emergency services right away.'
+  ].join('\n');
+}
+
+function readBody(req) {
+  return new Promise(function (resolve, reject) {
+    var data = '';
+    req.on('data', function (c) { data += c; if (data.length > 20000) { reject(new Error('too large')); req.destroy(); } });
+    req.on('end', function () { resolve(data); });
+    req.on('error', reject);
+  });
+}
+
+// Try each model until one gives a reply.
+async function callGemini(payloadFor) {
+  const order = best ? [best].concat(MODELS.filter(function (m) { return m !== best; })) : MODELS;
+  let lastErr = 'unknown error';
+  for (const model of order) {
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        body: payloadFor(model)
+      });
+      const d = await r.json();
+      if (r.ok) {
+        const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+        const text = parts.map(function (p) { return p.text || ''; }).join('').trim();
+        if (text) { best = model; console.log('Answered by ' + model); return text; }
+        lastErr = 'empty reply';
+        continue;
+      }
+      lastErr = (d.error && d.error.message) || ('HTTP ' + r.status);
+      console.error('[' + model + '] ' + r.status + ': ' + lastErr);
+      if (r.status === 403 || (r.status === 400 && /api key/i.test(lastErr))) break;  // key problem: other models will not help
+    } catch (e) {
+      lastErr = e.name === 'TimeoutError' ? 'timeout' : (e.message + ' ' + ((e.cause && e.cause.code) || ''));
+      console.error('[' + model + '] ' + lastErr);
+    }
+  }
+  throw new Error(lastErr);
+}
+
+function friendly(msg) {
+  if (/api key|permission|403/i.test(msg)) return 'The API key is not valid. Please check GEMINI_API_KEY in your .env file.';
+  return 'The assistant could not answer right now (the connection to Google may be slow). Please try again in a moment.';
+}
+
+async function chat(req, res) {
+  const send = function (code, obj) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+  if (!KEY) return send(500, { error: 'GEMINI_API_KEY is missing. Check your .env file.' });
+  try {
+    const body = JSON.parse(await readBody(req));
+    const vit = body.vitals || {};
+    const n = function (x) { return Math.round(Number(x)) || 0; };
+    const v = { bpm: n(vit.bpm), avg: n(vit.avg), max: n(vit.max), min: n(vit.min), minutes: n(vit.minutes) };
+
+    let messages = (Array.isArray(body.messages) ? body.messages : [])
+      .filter(function (m) { return (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim(); })
+      .map(function (m) { return { role: m.role, content: m.content.slice(0, 1000) }; })
+      .slice(-10);
+    while (messages.length && messages[0].role !== 'user') messages.shift();
+    if (!messages.length) return send(400, { error: 'No message' });
+
+    const contents = messages.map(function (m) {
+      return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] };
+    });
+    // Fast mode: Gemini 2.5 models can skip long "thinking", so answers come quicker.
+    const payloadFor = function (model) {
+      const cfg = { maxOutputTokens: 1000 };
+      if (model.indexOf('gemini-2.5') === 0) cfg.thinkingConfig = { thinkingBudget: 0 };
+      return JSON.stringify({ systemInstruction: { parts: [{ text: buildSystem(v) }] }, contents: contents, generationConfig: cfg });
+    };
+
+    try {
+      send(200, { reply: await callGemini(payloadFor) });
+    } catch (e) {
+      send(502, { error: friendly(e.message) });
+    }
+  } catch (e) {
+    console.error(e);
+    send(500, { error: 'Server error' });
+  }
+}
+
+http.createServer(function (req, res) {
+  const url = req.url.split('?')[0];
+  if (req.method === 'POST' && url === '/api/chat') return chat(req, res);
+  const file = FILES[url];
+  if (req.method === 'GET' && file) {
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] });
+    return fs.createReadStream(path.join(__dirname, file)).pipe(res);
+  }
+  res.writeHead(404); res.end('Not found');
+}).listen(PORT, function () { console.log('PulseCare running at http://localhost:' + PORT); });

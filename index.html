@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PulseCare | Smart Heart Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">💙</div>
+      <h1>PulseCare</h1>
+      <p>Smart Heart Monitor</p>
+    </div>
+    <nav class="nav">
+      <a data-view="dashboard" href="#dashboard">🏠 Dashboard</a>
+      <a data-view="live" href="#live">📈 Live Monitoring</a>
+      <a data-view="daily" href="#daily">📊 Daily Overview</a>
+      <a data-view="ai" href="#ai">🤖 AI Assistant</a>
+      <a data-view="history" href="#history">🕘 History</a>
+      <a data-view="device" href="#device">🔲 Device Status</a>
+      <a data-view="settings" href="#settings">⚙️ Settings</a>
+    </nav>
+    <p class="tagline">Your Heart...<br>Our Care ❤️</p>
+    <div class="esp"><span class="dot"></span> <b>ESP32 Connected</b><br><small>Last Sync: <span data-k="sync">10:24 AM</span></small></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <input type="search" placeholder="Search anything...">
+      <button class="bell" aria-label="Notifications">🔔<i></i></button>
+      <div class="avatar">👩</div>
+    </header>
+
+    <!-- ================= DASHBOARD ================= -->
+    <div class="view" id="v-dashboard">
+      <section class="hero">
+        <div>
+          <h2>Hello, <span id="heroName">User</span>! 👋</h2>
+          <p>Take a deep breath. You're doing great today! ♡</p>
+        </div>
+        <div class="hero-heart">💙</div>
+      </section>
+
+      <div class="grid">
+        <div class="col">
+          <section class="card hr-card">
+            <div class="card-head">
+              <h3>❤️ Heart Rate</h3>
+              <div>
+                <button class="sound js-sound" title="Heartbeat sound">🔇</button>
+                <span class="badge live js-live">● Live</span>
+              </div>
+            </div>
+            <div class="hr-body">
+              <div class="gauge">
+                <svg viewBox="0 0 200 200">
+                  <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#1d5fd0"/>
+                    </linearGradient>
+                  </defs>
+                  <circle class="g-bg" cx="100" cy="100" r="82"/>
+                  <circle class="g-val" id="gVal" cx="100" cy="100" r="82"/>
+                </svg>
+                <div class="g-text"><span class="heart js-heart">💙</span><strong data-k="bpm">72</strong><small>BPM</small></div>
+                <span class="badge ok js-status">✔ Normal Range</span>
+              </div>
+              <div class="chart-wrap"><canvas id="ecg" width="600" height="260"></canvas></div>
+            </div>
+          </section>
+
+          <div class="row2">
+            <section class="card">
+              <h3>⚡ Quick Actions</h3>
+              <div class="actions">
+                <button id="startBtn">▶<span>Start Monitoring</span></button>
+                <button id="pauseBtn">⏸<span>Pause</span></button>
+                <button id="histBtn">📊<span>View History</span></button>
+              </div>
+            </section>
+            <section class="card">
+              <div class="card-head"><h3>🔲 Device Status</h3><a class="more" href="#device">›</a></div>
+              <ul class="status">
+                <li>Connection Status <span class="badge ok">● Connected</span></li>
+                <li>Sensor Status <span class="ok-text js-sensor">✔ Active</span></li>
+                <li>Battery Level <span>🔋 <b>85%</b></span></li>
+              </ul>
+            </section>
+          </div>
+
+          <section class="card">
+            <div class="card-head">
+              <h3>📊 Health Trend</h3>
+              <div class="tabs" id="tabs">
+                <button class="on" data-r="today">Today</button>
+                <button data-r="week">Week</button>
+                <button data-r="month">Month</button>
+              </div>
+            </div>
+            <div class="bars" id="bars"></div>
+          </section>
+        </div>
+
+        <div class="col">
+          <section class="card">
+            <h3>📅 Today's Summary</h3>
+            <div class="sum">
+              <div><b><span data-k="avg">72</span> BPM</b><small>Average</small></div>
+              <div class="hi"><b><span data-k="max">95</span> BPM</b><small>Highest</small></div>
+              <div><b><span data-k="min">58</span> BPM</b><small>Lowest</small></div>
+              <div><b><span data-k="mins">24</span> min</b><small>Monitoring Time</small></div>
+            </div>
+          </section>
+
+          <section class="card ai">
+            <h3>🙂 AI Wellbeing Assistant</h3>
+            <div class="ai-top">
+              <div class="bubble" id="bubble">Feeling stressed? Try a short breathing exercise. 🌿</div>
+              <div class="robot">🤖</div>
+            </div>
+            <div class="chips">
+              <button data-m="I feel anxious">I feel anxious</button>
+              <button data-m="Help me relax">Help me relax</button>
+              <button data-m="Motivation please">Motivation please</button>
+            </div>
+            <form class="chatform"><input placeholder="Type your message..." autocomplete="off"><button>➤</button></form>
+          </section>
+
+          <section class="card healthy">
+            <div class="hands">🫶</div>
+            <div><h3>A Healthy Heart...<br>A Happier You 💙</h3><p>Keep monitoring, stay mindful, and take care of yourself.</p></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= LIVE MONITORING ================= -->
+    <div class="view" id="v-live" hidden>
+      <section class="card">
+        <div class="card-head">
+          <h3>📈 Live Monitoring</h3>
+          <div>
+            <button class="sound js-sound" title="Heartbeat sound">🔇</button>
+            <span class="badge live js-live">● Live</span>
+          </div>
+        </div>
+        <div class="live-top">
+          <div class="big-num"><span class="heart js-heart">💙</span><strong data-k="bpm">72</strong><small>BPM</small></div>
+          <span class="badge ok js-status">✔ Normal Range</span>
+          <div class="live-btns"><button class="btn" data-act="start">▶ Start</button><button class="btn" data-act="pause">⏸ Pause</button></div>
+        </div>
+        <canvas id="ecg2" width="1000" height="340"></canvas>
+      </section>
+    </div>
+
+    <!-- ================= DAILY OVERVIEW ================= -->
+    <div class="view" id="v-daily" hidden>
+      <section class="card">
+        <h3>📅 Daily Overview</h3>
+        <div class="sum sum4">
+          <div><b><span data-k="avg">72</span> BPM</b><small>Average</small></div>
+          <div class="hi"><b><span data-k="max">95</span> BPM</b><small>Highest</small></div>
+          <div><b><span data-k="min">58</span> BPM</b><small>Lowest</small></div>
+          <div><b><span data-k="mins">24</span> min</b><small>Monitoring Time</small></div>
+        </div>
+      </section>
+      <section class="card" style="margin-top:20px">
+        <h3>🕒 Average BPM by hour</h3>
+        <div class="bars" id="bars2" style="margin-top:14px"></div>
+      </section>
+    </div>
+
+    <!-- ================= AI ASSISTANT ================= -->
+    <div class="view" id="v-ai" hidden>
+      <section class="card ai">
+        <h3>🙂 AI Wellbeing Assistant</h3>
+        <div class="log" id="log"></div>
+        <div class="chips">
+          <button data-m="I feel anxious">I feel anxious</button>
+          <button data-m="Help me relax">Help me relax</button>
+          <button data-m="Motivation please">Motivation please</button>
+        </div>
+        <form class="chatform"><input placeholder="Type your message..." autocomplete="off"><button>➤</button></form>
+      </section>
+    </div>
+
+    <!-- ================= HISTORY ================= -->
+    <div class="view" id="v-history" hidden>
+      <section class="card">
+        <h3>🕘 History</h3>
+        <p class="note">A new reading is saved every 5 seconds while monitoring is running.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>BPM</th><th>Status</th></tr></thead>
+            <tbody id="histBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= DEVICE STATUS ================= -->
+    <div class="view" id="v-device" hidden>
+      <section class="card">
+        <h3>🔲 Device Status</h3>
+        <ul class="status big">
+          <li>Device <b>ESP32</b></li>
+          <li>Connection Status <span class="badge ok">● Connected</span></li>
+          <li>Sensor Status <span class="ok-text js-sensor">✔ Active</span></li>
+          <li>Battery Level <span>🔋 <b>85%</b></span></li>
+          <li>Signal Strength <span>📶 <b>Strong</b></span></li>
+          <li>Last Sync <b data-k="sync">10:24 AM</b></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- ================= SETTINGS ================= -->
+    <div class="view" id="v-settings" hidden>
+      <section class="card">
+        <h3>⚙️ Settings</h3>
+        <div class="set-row"><label for="setName">Your name</label><input id="setName" maxlength="20"></div>
+        <div class="set-row"><label for="setLow">Normal range: minimum BPM</label><input id="setLow" type="number" min="30" max="100"></div>
+        <div class="set-row"><label for="setHigh">Normal range: maximum BPM</label><input id="setHigh" type="number" min="60" max="220"></div>
+        <div class="set-row"><label for="setSound">Heartbeat sound</label><input id="setSound" type="checkbox"></div>
+        <p class="note">Settings are saved in this browser.</p>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
