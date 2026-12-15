@@ -53,3 +53,13 @@ If a model fails, the server automatically tries `gemini-flash-latest` and `gemi
 
 - The assistant answers only health topics and is not a doctor; it advises contacting a doctor for serious symptoms.
 - `.env` holds a secret key. Keep this repository private.
+
+## Hosting the assistant for GitHub Pages
+
+GitHub Pages only serves static files, so `server.js` runs separately (free on [Render](https://render.com)):
+
+1. Render → **New → Blueprint** → pick this repo (uses `render.yaml`).
+2. When asked, set `GEMINI_API_KEY` (from `.env`). Keep `ALLOWED_ORIGINS` = your Pages address.
+3. Copy the service URL (e.g. `https://pulsecare-api.onrender.com`) into `config.js`:
+   `window.PULSECARE_API = 'https://pulsecare-api.onrender.com';`
+4. Push — Pages redeploys. (Free Render services sleep when idle; the first answer can take ~30 s.)

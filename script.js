@@ -207,7 +207,7 @@ async function ask(text){
   const avg = Math.round(readings.reduce((a, b) => a + b) / readings.length);
   let reply;
   try {
-    const r = await fetch('/api/chat', {
+    const r = await fetch((window.PULSECARE_API || '') + '/api/chat', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       signal: AbortSignal.timeout(45000),
@@ -218,7 +218,7 @@ async function ask(text){
     });
     let data;
     try { data = await r.json(); }
-    catch (e) { throw new Error('The assistant server is not running here. Start the site with start.bat and open http://localhost:3000 (GitHub Pages cannot run the assistant).'); }
+    catch (e) { throw new Error('The assistant server is not running here. Start it with start.bat (http://localhost:3000), or set the server address in config.js.'); }
     if (!r.ok) throw new Error(data.error || 'Request failed');
     reply = data.reply;
     history.push({role: 'assistant', content: reply});

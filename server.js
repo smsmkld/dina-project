@@ -112,9 +112,33 @@ async function chat(req, res) {
   }
 }
 
+// Which websites may call /api/chat from a browser (comma-separated, set ALLOWED_ORIGINS on the host).
+const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://smsmkld.github.io,http://localhost:3000').split(',').map(function (s) { return s.trim(); });
+// Simple per-IP limit so nobody can drain the free Gemini quota.
+const hits = new Map();
+function limited(ip) {
+  const now = Date.now(), list = (hits.get(ip) || []).filter(function (t) { return now - t < 60000; });
+  list.push(now); hits.set(ip, list);
+  return list.length > 15;
+}
+
 http.createServer(function (req, res) {
   const url = req.url.split('?')[0];
-  if (req.method === 'POST' && url === '/api/chat') return chat(req, res);
+  const origin = req.headers.origin;
+  if (origin && ORIGINS.indexOf(origin) !== -1) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  if (req.method === 'POST' && url === '/api/chat') {
+    if (origin && ORIGINS.indexOf(origin) === -1) { res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'Origin not allowed' })); }
+    const ip = ((req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
+    if (limited(ip)) { res.writeHead(429, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'Too many messages. Please wait a minute.' })); }
+    return chat(req, res);
+  }
+  if (req.method === 'GET' && url === '/health') { res.writeHead(200); return res.end('ok'); }
   const file = FILES[url];
   if (req.method === 'GET' && file) {
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] });
