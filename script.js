@@ -91,6 +91,8 @@ function route(){
   views.forEach(n => $('v-' + n).hidden = n !== current);
   all('.nav a').forEach(a => a.classList.toggle('active', a.dataset.view === current));
   if (current === 'history') renderHistory();
+  const act = document.querySelector('.nav a.active');
+  if (act) act.scrollIntoView({inline: 'center', block: 'nearest'});
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
