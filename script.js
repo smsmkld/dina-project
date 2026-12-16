@@ -282,15 +282,17 @@ async function ask(text){
         pending.textContent = t; $('bubble').textContent = t; $('log').scrollTop = $('log').scrollHeight;
       });          // key saved in this browser (Settings)
     } else {
-      const r = await fetch((window.PULSECARE_API || '') + '/api/chat', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        signal: AbortSignal.timeout(45000),
-        body: JSON.stringify({messages: history, vitals})
-      });
-      let data;
-      try { data = await r.json(); }
-      catch (e) { throw new Error('No assistant yet. Open Settings and paste your Gemini API key (or run start.bat).'); }
+      const noKey = () => { const er = new Error('No API key'); er.noKey = true; return er; };
+      let r, data;
+      try {
+        r = await fetch((window.PULSECARE_API || '') + '/api/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          signal: AbortSignal.timeout(45000),
+          body: JSON.stringify({messages: history, vitals})
+        });
+        data = await r.json();
+      } catch (e) { throw noKey(); }                       // no backend here and no key saved
       if (!r.ok) throw new Error(data.error || 'Request failed');
       reply = data.reply;
     }
@@ -298,10 +300,13 @@ async function ask(text){
   } catch (err) {
     console.error(err);
     history.pop();
-    reply = 'Error: ' + (err.name === 'TimeoutError' ? 'The assistant took too long. Please try again.' : err.message);
+    reply = err.noKey ? null : 'Error: ' + (err.name === 'TimeoutError' ? 'The assistant took too long. Please try again.' : err.message);
+    if (err.noKey){
+      const html = 'To use the assistant, add your Gemini API key first. <a href="#settings">Open Settings</a> and paste it there (it is saved only in this browser).';
+      pending.innerHTML = html; $('bubble').innerHTML = html; reply = null;
+    }
   }
-  pending.textContent = reply;
-  $('bubble').textContent = reply;
+  if (reply !== null){ pending.textContent = reply; $('bubble').textContent = reply; }
   $('log').scrollTop = $('log').scrollHeight;
   waiting = false;
   all('.chatform input').forEach(i => { i.disabled = false; });

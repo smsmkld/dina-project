@@ -236,3 +236,5 @@ tr + tr td{border-top:1px solid var(--line)}
 .hero-heart{font-size:3rem}
 .hands{font-size:3rem}
 .robot{font-size:2.4rem}
+
+.msg a,.bubble a{color:var(--blue-d);font-weight:600}
