@@ -163,7 +163,7 @@
           <section class="card ai">
             <h3><i class="fa-solid fa-face-smile"></i> AI Wellbeing Assistant</h3>
             <div class="ai-top">
-              <div class="bubble" id="bubble">Feeling stressed? Try a short breathing exercise.</div>
+              <div class="bubble" id="bubble" dir="auto">Feeling stressed? Try a short breathing exercise.</div>
               <div class="robot"><i class="fa-solid fa-robot"></i></div>
             </div>
             <div class="chips">
@@ -171,7 +171,7 @@
               <button data-m="Help me relax">Help me relax</button>
               <button data-m="Motivation please">Motivation please</button>
             </div>
-            <form class="chatform"><input placeholder="Type your message..." autocomplete="off"><button aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button></form>
+            <form class="chatform"><input dir="auto" placeholder="Type your message..." autocomplete="off"><button aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button></form>
           </section>
 
           <section class="card fc-teaser">
@@ -261,7 +261,7 @@
           <button data-m="Help me relax">Help me relax</button>
           <button data-m="Motivation please">Motivation please</button>
         </div>
-        <form class="chatform"><input placeholder="Type your message..." autocomplete="off"><button aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button></form>
+        <form class="chatform"><input dir="auto" placeholder="Type your message..." autocomplete="off"><button aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button></form>
       </section>
     </div>
 
@@ -277,7 +277,7 @@
             <select id="fcLang"><option value="English">English</option><option value="Arabic (Egyptian dialect)">العربية</option></select>
           </label>
           <label class="wide">Symptoms or notes (optional)
-            <textarea id="fcNotes" rows="3" maxlength="500" placeholder="e.g. dizziness when standing, family history of heart disease, poor sleep..."></textarea>
+            <textarea id="fcNotes" dir="auto" rows="3" maxlength="500" placeholder="e.g. dizziness when standing, family history of heart disease, poor sleep..."></textarea>
           </label>
         </div>
         <button class="btn" id="fcBtn"><i class="fa-solid fa-wand-magic-sparkles"></i> Analyze my history</button>
@@ -326,7 +326,7 @@
         <div class="set-row"><label for="setHigh">Normal range: maximum BPM</label><input id="setHigh" type="number" min="60" max="220"></div>
         <div class="set-row"><label for="setSpo">Blood oxygen: minimum normal %</label><input id="setSpo" type="number" min="80" max="99"></div>
         <div class="set-row"><label for="setSound">Heartbeat sound</label><input id="setSound" type="checkbox"></div>
-        <div class="set-row"><label for="setKey">Gemini API key (for the AI Assistant)</label><span class="key-wrap"><input id="setKey" type="password" autocomplete="off" placeholder="Paste key here"> <button class="btn" id="testKey" type="button">Test key</button></span></div>
+        <div class="set-row"><label for="setKey">Gemini API key (for the AI Assistant)</label><span class="key-wrap"><input id="setKey" class="secret" type="text" name="gk" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Paste key here"> <button class="btn" id="testKey" type="button">Test key</button></span></div>
     <div class="set-row"><label>Profile</label><span><button class="btn" id="switchBtn" type="button"><i class="fa-solid fa-right-from-bracket"></i> Switch user</button> <button class="btn btn-danger" id="delBtn" type="button"><i class="fa-solid fa-trash"></i> Delete profile</button></span></div>
     <p class="note" id="keyMsg">The key is stored only in this browser. It is never uploaded.</p>
     <p class="note">Settings are saved in this browser.</p>

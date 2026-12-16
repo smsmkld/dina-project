@@ -324,3 +324,9 @@ tr + tr td{border-top:1px solid var(--line)}
 .key-wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .key-wrap .btn{padding:9px 14px}
 @media (max-width:520px){.key-wrap{width:100%}.key-wrap input{flex:1;min-width:0;width:auto!important}}
+
+/* Arabic / mixed-direction text: direction follows the language of each message */
+.msg,.bubble{text-align:start;unicode-bidi:plaintext}
+.chatform input,.fc-form textarea{text-align:start}
+/* masked key field without a password input (stops the browser's "Save password?" prompt) */
+.secret{-webkit-text-security:disc;text-security:disc}

@@ -452,7 +452,7 @@ let waiting = false;
 
 function addMsg(role, text){
   const d = document.createElement('div');
-  d.className = 'msg ' + role; d.textContent = text;
+  d.className = 'msg ' + role; d.dir = 'auto'; d.textContent = text;
   $('log').appendChild(d); $('log').scrollTop = $('log').scrollHeight;
   return d;
 }
