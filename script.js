@@ -232,8 +232,10 @@ renderBars($('bars'), trend.today.labels, trend.today.data);
 renderBars($('bars2'), ['8AM','9AM','10AM','11AM','12PM','1PM','2PM'], [68,72,70,78,74,71,69]);
 
 /* ===== Direct Gemini call (key stays in this browser only) ===== */
-const getKey = () => { try { return localStorage.getItem('pulsecare_key') || ''; } catch (e) { return ''; } };
+const cleanKey = k => String(k || '').replace(/^\s*(export\s+)?GEMINI_API_KEY\s*=/i, '').replace(/[\s"'\u200b-\u200f\ufeff]/g, '');
+const getKey = () => { try { return cleanKey(localStorage.getItem('pulsecare_key')); } catch (e) { return ''; } };
 const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
+const KEY_REJECTED = 'Google rejected this API key. In Settings, paste the whole key again (no spaces), press Test key, or create a new key at aistudio.google.com/apikey.';
 const BUSY = /high demand|overloaded|unavailable|try again later|\b503\b/i;
 const friendlyErr = m => BUSY.test(m) ? "Google's AI servers are busy right now. Please try again in a minute." : m;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -273,7 +275,7 @@ async function askGeminiDirect(v, onText){
       if (!r.ok){
         let d = {}; try { d = await r.json(); } catch (e) {}
         lastErr = (d.error && d.error.message) || ('HTTP ' + r.status);
-        if (r.status === 401 || r.status === 403 || /api key not valid|api key is not valid|API_KEY_INVALID|invalid api key|api key expired/i.test(lastErr)) throw new Error('The API key is not valid. Gemini keys start with "AIza" - create one at aistudio.google.com/apikey and paste it in Settings.');
+        if (r.status === 401 || r.status === 403 || /api key not valid|api key is not valid|API_KEY_INVALID|invalid api key|api key expired/i.test(lastErr)) throw new Error(KEY_REJECTED);
         if (r.status === 429) throw new Error('Too many requests or the free quota is used up. Wait a minute and try again.');
         continue;
       }
@@ -361,7 +363,7 @@ async function geminiJSON(prompt){
       if (!r.ok){
         lastErr = (d.error && d.error.message) || ('HTTP ' + r.status);
         if (r.status === 401 || r.status === 403 || /api key not valid|api key is not valid|API_KEY_INVALID|invalid api key/i.test(lastErr))
-          throw new Error('The API key is not valid. Gemini keys start with "AIza" - create one at aistudio.google.com/apikey and paste it in Settings.');
+          throw new Error(KEY_REJECTED);
         if (r.status === 429) throw new Error('Too many requests or the free quota is used up. Wait a minute and try again.');
         continue;
       }
@@ -517,6 +519,21 @@ function saveProfile(){ PC.saveUsers(); $('chipName').textContent = PC.user.name
 $('setName').oninput = e => { PC.user.name = e.target.value.trim() || 'User'; S.name = PC.user.name; save(); saveProfile(); applySettings(); };
 $('setAge').onchange = e => { const a = Number(e.target.value); if (a >= 1 && a <= 120){ PC.user.age = a; saveProfile(); } else e.target.value = PC.user.age; };
 $('setCond').onchange = e => { PC.user.condition = e.target.value.trim(); saveProfile(); };
+$('testKey').onclick = async () => {
+  const k = getKey(), m = $('keyMsg');
+  if (!k){ m.textContent = 'Paste a key first.'; return; }
+  m.textContent = 'Testing...';
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent', {
+      method: 'POST', signal: AbortSignal.timeout(15000),
+      headers: {'Content-Type': 'application/json', 'x-goog-api-key': k},
+      body: JSON.stringify({contents: [{role: 'user', parts: [{text: 'Say OK'}]}], generationConfig: {maxOutputTokens: 5}})
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) m.textContent = 'The key works.';
+    else m.textContent = 'Google says: ' + ((d.error && d.error.message) || ('HTTP ' + r.status)) + ' (key length ' + k.length + ')';
+  } catch (e){ m.textContent = 'Could not reach Google: ' + e.message; }
+};
 $('userChip').onclick = () => PC.logout();
 $('switchBtn').onclick = () => PC.logout();
 $('delBtn').onclick = () => { if (confirm('Delete this profile and all its saved readings from this browser?')) PC.removeUser(); };
@@ -526,11 +543,9 @@ $('setSpo').onchange = e => { S.spoLow = Math.min(Math.max(Number(e.target.value
 $('setSound').onchange = e => setSound(e.target.checked);
 $('setKey').value = getKey();
 $('setKey').onchange = e => {
-  const v = e.target.value.trim();
+  const v = cleanKey(e.target.value); e.target.value = v;
   try { v ? localStorage.setItem('pulsecare_key', v) : localStorage.removeItem('pulsecare_key'); } catch (err) {}
-  $('keyMsg').textContent = !v ? 'Key removed.'
-    : v.indexOf('AIza') === 0 ? 'Key saved in this browser only.'
-    : 'Saved, but this does not look like a Gemini API key (they start with "AIza"). Create one at aistudio.google.com/apikey.';
+  $('keyMsg').textContent = v ? 'Key saved in this browser only. Press Test key to check it.' : 'Key removed.';
 };
 
 /* ===== Start ===== */
