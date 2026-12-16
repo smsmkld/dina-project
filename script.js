@@ -195,6 +195,7 @@ setInterval(() => {
   if (log.length > 2000) log.splice(0, log.length - 2000);
   try { localStorage.setItem('pulsecare_log', JSON.stringify(log)); } catch (e) {}
   if (current === 'history') renderHistory();
+  if (current === 'forecast') renderFcStats();
 }, 5000);
 
 /* ===== Start / Pause ===== */
@@ -324,10 +325,20 @@ function renderFcStats(){
     + '<div><b>' + (st.bloodOxygen ? st.bloodOxygen.avg + '%' : '--') + '</b><small>Average SpO₂</small></div>'
     + '<div><b>' + st.heartRate.percentOutsideNormalRange + '%</b><small>BPM outside range</small></div>';
 }
+const STR = {type: 'STRING'}, STRS = {type: 'ARRAY', items: {type: 'STRING'}};
+const FORECAST_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    riskLevel: {type: 'STRING', enum: ['low', 'moderate', 'high']}, riskLabel: STR, summary: STR, conditionsTitle: STR,
+    possibleConditions: {type: 'ARRAY', items: {type: 'OBJECT', properties: {name: STR, likelihood: STR, why: STR}, required: ['name', 'likelihood', 'why']}},
+    watchForTitle: STR, watchFor: STRS, tipsTitle: STR, tips: STRS, disclaimer: STR
+  },
+  required: ['riskLevel', 'riskLabel', 'summary', 'conditionsTitle', 'possibleConditions', 'watchForTitle', 'watchFor', 'tipsTitle', 'tips', 'disclaimer']
+};
 async function geminiJSON(prompt){
   let lastErr = 'unknown error';
   for (const model of GEMINI_MODELS){
-    const cfg = {maxOutputTokens: 1500, responseMimeType: 'application/json'};
+    const cfg = {maxOutputTokens: 3500, responseMimeType: 'application/json', responseSchema: FORECAST_SCHEMA};
     if (model.indexOf('gemini-2.5') === 0) cfg.thinkingConfig = {thinkingBudget: 0};
     try {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
@@ -348,7 +359,8 @@ async function geminiJSON(prompt){
       return JSON.parse(txt);
     } catch (e){
       if (/API key is not valid|Too many requests/.test(e.message)) throw e;
-      lastErr = e.name === 'TimeoutError' ? 'The analysis took too long. Please try again.' : e.message;
+      lastErr = e.name === 'TimeoutError' ? 'The analysis took too long. Please try again.'
+        : e instanceof SyntaxError ? 'The AI sent an unreadable answer. Please press Analyze again.' : e.message;
     }
   }
   throw new Error(lastErr);
