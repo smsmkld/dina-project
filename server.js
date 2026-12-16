@@ -10,7 +10,7 @@ const KEY = process.env.GEMINI_API_KEY;                      // secret: lives on
 const TIMEOUT_MS = Number(process.env.TIMEOUT_MS) || 10000;  // max wait per model
 
 // Models are tried in this order until one answers. (GEMINI_MODEL in .env, if set, goes first.)
-const MODELS = Array.from(new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'].filter(Boolean)));
+const MODELS = Array.from(new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash-lite'].filter(Boolean)));
 let best = null;                                              // remembers the last model that worked
 
 const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/script.js': 'script.js', '/login.js': 'login.js', '/config.js': 'config.js' };

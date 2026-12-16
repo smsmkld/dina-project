@@ -234,7 +234,13 @@ renderBars($('bars2'), ['8AM','9AM','10AM','11AM','12PM','1PM','2PM'], [68,72,70
 /* ===== Direct Gemini call (key stays in this browser only) ===== */
 const cleanKey = k => String(k || '').replace(/^\s*(export\s+)?GEMINI_API_KEY\s*=/i, '').replace(/[\s"'\u200b-\u200f\ufeff]/g, '');
 const getKey = () => { try { return cleanKey(localStorage.getItem('pulsecare_key')); } catch (e) { return ''; } };
-const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+// Google retires models for new accounts, so remember the last one that worked and try it first.
+function modelOrder(){
+  let saved = ''; try { saved = localStorage.getItem('pulsecare_model') || ''; } catch (e) {}
+  return GEMINI_MODELS.indexOf(saved) > 0 ? [saved].concat(GEMINI_MODELS.filter(m => m !== saved)) : GEMINI_MODELS;
+}
+function markModel(m){ try { localStorage.setItem('pulsecare_model', m); } catch (e) {} }
 const KEY_REJECTED = 'Google rejected this API key. In Settings, paste the whole key again (no spaces), press Test key, or create a new key at aistudio.google.com/apikey.';
 const BUSY = /high demand|overloaded|unavailable|try again later|\b503\b/i;
 const friendlyErr = m => BUSY.test(m) ? "Google's AI servers are busy right now. Please try again in a minute." : m;
@@ -260,7 +266,7 @@ function systemPrompt(v){
 async function askGeminiDirect(v, onText){
   const contents = history.slice(-10).map(m => ({role: m.role === 'assistant' ? 'model' : 'user', parts: [{text: m.content.slice(0, 1000)}]}));
   let lastErr = 'unknown error';
-  for (const model of GEMINI_MODELS){
+  for (const model of modelOrder()){
     const cfg = {maxOutputTokens: 500};
     if (model.indexOf('gemini-2.5') === 0) cfg.thinkingConfig = {thinkingBudget: 0};
     const ctl = new AbortController();
@@ -297,7 +303,7 @@ async function askGeminiDirect(v, onText){
         }
       }
       clearTimeout(timer);
-      if (text.trim()) return text.trim();
+      if (text.trim()){ markModel(model); return text.trim(); }
       lastErr = 'Empty reply';
     } catch (e) {
       clearTimeout(timer);
@@ -350,7 +356,7 @@ async function geminiJSON(prompt){
   let lastErr = 'unknown error';
   for (let round = 0; round < 3; round++){
   if (round) await sleep(2000 * round);              // Google is busy: wait a little and try all models again
-  for (const model of GEMINI_MODELS){
+  for (const model of modelOrder()){
     const cfg = {maxOutputTokens: 3500, responseMimeType: 'application/json', responseSchema: FORECAST_SCHEMA};
     if (model.indexOf('gemini-2.5') === 0) cfg.thinkingConfig = {thinkingBudget: 0};
     try {
@@ -369,7 +375,7 @@ async function geminiJSON(prompt){
       }
       const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
       const txt = parts.map(p => p.text || '').join('').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
-      return JSON.parse(txt);
+      const out = JSON.parse(txt); markModel(model); return out;
     } catch (e){
       if (/API key is not valid|Too many requests/.test(e.message)) throw e;
       lastErr = e.name === 'TimeoutError' ? 'The analysis took too long. Please try again.'
@@ -523,16 +529,21 @@ $('testKey').onclick = async () => {
   const k = getKey(), m = $('keyMsg');
   if (!k){ m.textContent = 'Paste a key first.'; return; }
   m.textContent = 'Testing...';
-  try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent', {
-      method: 'POST', signal: AbortSignal.timeout(15000),
-      headers: {'Content-Type': 'application/json', 'x-goog-api-key': k},
-      body: JSON.stringify({contents: [{role: 'user', parts: [{text: 'Say OK'}]}], generationConfig: {maxOutputTokens: 5}})
-    });
-    const d = await r.json().catch(() => ({}));
-    if (r.ok) m.textContent = 'The key works.';
-    else m.textContent = 'Google says: ' + ((d.error && d.error.message) || ('HTTP ' + r.status)) + ' (key length ' + k.length + ')';
-  } catch (e){ m.textContent = 'Could not reach Google: ' + e.message; }
+  let last = '';
+  for (const model of modelOrder()){
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'POST', signal: AbortSignal.timeout(15000),
+        headers: {'Content-Type': 'application/json', 'x-goog-api-key': k},
+        body: JSON.stringify({contents: [{role: 'user', parts: [{text: 'Say OK'}]}], generationConfig: {maxOutputTokens: 20}})
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok){ markModel(model); m.textContent = 'The key works (model: ' + model + ').'; return; }
+      last = ((d.error && d.error.message) || ('HTTP ' + r.status));
+      if (r.status === 401 || r.status === 403 || /api key not valid|API_KEY_INVALID/i.test(last)) break;   // key problem: other models will not help
+    } catch (e){ last = 'Could not reach Google: ' + e.message; }
+  }
+  m.textContent = 'Google says: ' + last + ' (key length ' + k.length + ')';
 };
 $('userChip').onclick = () => PC.logout();
 $('switchBtn').onclick = () => PC.logout();
