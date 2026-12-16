@@ -10,7 +10,7 @@ let readings = [72], seconds = 24 * 60, phase = 0;
 const wave = Array(300).fill(60);
 const spoSeries = Array.from({length: 60}, () => 96 + Math.random() * 2.5);
 let spo2 = 97, spoReadings = spoSeries.slice();
-const log = [];                              // history rows {time, bpm}
+const log = (() => { try { return JSON.parse(localStorage.getItem('pulsecare_log') || '[]'); } catch (e) { return []; } })();                              // history rows {time, bpm}
 
 /* ===== Settings (saved in the browser) ===== */
 const S = {name: 'User', low: 60, high: 100, spoLow: 95, sound: false};
@@ -85,7 +85,7 @@ function setSound(v){
 all('.js-sound').forEach(b => b.onclick = () => setSound(!sound));
 
 /* ===== Router: sidebar links switch pages ===== */
-const views = ['dashboard', 'live', 'spo2', 'daily', 'ai', 'history', 'device', 'settings'];
+const views = ['dashboard', 'live', 'spo2', 'daily', 'ai', 'forecast', 'history', 'device', 'settings'];
 let current = 'dashboard';
 function route(){
   const h = location.hash.slice(1);
@@ -93,6 +93,7 @@ function route(){
   views.forEach(n => $('v-' + n).hidden = n !== current);
   all('.nav a').forEach(a => a.classList.toggle('active', a.dataset.view === current));
   if (current === 'history') renderHistory();
+  if (current === 'forecast') renderFcStats();
   if (current === 'dashboard' || current === 'spo2') drawSpo();
   const act = document.querySelector('.nav a.active');
   if (act) act.scrollIntoView({inline: 'center', block: 'nearest'});
@@ -190,7 +191,9 @@ function renderHistory(){
 }
 setInterval(() => {
   if (!running) return;
-  log.push({time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2)});
+  log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2)});
+  if (log.length > 2000) log.splice(0, log.length - 2000);
+  try { localStorage.setItem('pulsecare_log', JSON.stringify(log)); } catch (e) {}
   if (current === 'history') renderHistory();
 }, 5000);
 
@@ -293,6 +296,121 @@ async function askGeminiDirect(v, onText){
   }
   throw new Error(lastErr);
 }
+
+/* ===== AI Health Forecast ===== */
+function historyStats(){
+  const rows = log.slice(-1000);
+  if (rows.length < 12) return null;
+  const nums = k => rows.map(r => r[k]).filter(x => typeof x === 'number');
+  const av = a => a.reduce((p, q) => p + q, 0) / a.length;
+  const r1 = x => Math.round(x * 10) / 10;
+  const st = a => ({min: Math.min(...a), max: Math.max(...a), avg: r1(av(a))});
+  const halves = a => { const m = Math.floor(a.length / 2); return {firstHalfAvg: r1(av(a.slice(0, m))), secondHalfAvg: r1(av(a.slice(m)))}; };
+  const pct = (a, fn) => Math.round(a.filter(fn).length / a.length * 100);
+  const b = nums('bpm'), o = nums('spo2');
+  const iso = t => t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : null;
+  return {
+    readings: rows.length, from: iso(rows[0].ts), to: iso(rows[rows.length - 1].ts),
+    heartRate: Object.assign(st(b), halves(b), {percentOutsideNormalRange: pct(b, v => v < S.low || v > S.high), normalRange: S.low + '-' + S.high}),
+    bloodOxygen: o.length ? Object.assign(st(o), halves(o), {percentBelow95: pct(o, v => v < 95), percentBelow90: pct(o, v => v < 90)}) : null,
+    recentReadings: rows.slice(-12).map(r => ({bpm: r.bpm, spo2: r.spo2}))
+  };
+}
+function renderFcStats(){
+  const st = historyStats(), box = $('fcStats');
+  if (!st){ box.innerHTML = '<div><b>' + log.length + '</b><small>Readings saved (need at least 12)</small></div>'; return; }
+  box.innerHTML = '<div><b>' + st.readings + '</b><small>Readings analyzed</small></div>'
+    + '<div><b>' + st.heartRate.avg + '</b><small>Average BPM</small></div>'
+    + '<div><b>' + (st.bloodOxygen ? st.bloodOxygen.avg + '%' : '--') + '</b><small>Average SpO₂</small></div>'
+    + '<div><b>' + st.heartRate.percentOutsideNormalRange + '%</b><small>BPM outside range</small></div>';
+}
+async function geminiJSON(prompt){
+  let lastErr = 'unknown error';
+  for (const model of GEMINI_MODELS){
+    const cfg = {maxOutputTokens: 1500, responseMimeType: 'application/json'};
+    if (model.indexOf('gemini-2.5') === 0) cfg.thinkingConfig = {thinkingBudget: 0};
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'POST', signal: AbortSignal.timeout(30000),
+        headers: {'Content-Type': 'application/json', 'x-goog-api-key': getKey()},
+        body: JSON.stringify({contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig: cfg})
+      });
+      const d = await r.json();
+      if (!r.ok){
+        lastErr = (d.error && d.error.message) || ('HTTP ' + r.status);
+        if (r.status === 401 || r.status === 403 || /api key not valid|api key is not valid|API_KEY_INVALID|invalid api key/i.test(lastErr))
+          throw new Error('The API key is not valid. Gemini keys start with "AIza" - create one at aistudio.google.com/apikey and paste it in Settings.');
+        if (r.status === 429) throw new Error('Too many requests or the free quota is used up. Wait a minute and try again.');
+        continue;
+      }
+      const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+      const txt = parts.map(p => p.text || '').join('').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+      return JSON.parse(txt);
+    } catch (e){
+      if (/API key is not valid|Too many requests/.test(e.message)) throw e;
+      lastErr = e.name === 'TimeoutError' ? 'The analysis took too long. Please try again.' : e.message;
+    }
+  }
+  throw new Error(lastErr);
+}
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function renderForecast(d, lang){
+  const box = $('fcResult'); box.innerHTML = ''; box.hidden = false;
+  box.dir = /arabic/i.test(lang) ? 'rtl' : 'ltr';
+  const lvl = String(d.riskLevel || 'low').toLowerCase();
+  const cls = lvl === 'high' ? 'bad' : lvl === 'moderate' ? 'warn' : 'ok';
+  const head = el('div', 'card-head'); head.appendChild(el('h3', '', 'Your forecast'));
+  head.appendChild(el('span', 'badge ' + cls, (d.riskLabel || lvl).toString()));
+  box.appendChild(head);
+  box.appendChild(el('p', 'fc-summary', d.summary || ''));
+  const conds = Array.isArray(d.possibleConditions) ? d.possibleConditions : [];
+  if (conds.length){
+    box.appendChild(el('h4', '', d.conditionsTitle || 'Possible concerns'));
+    const ul = el('ul', 'fc-list');
+    conds.slice(0, 6).forEach(c => {
+      const li = el('li'); const t = el('div', 'fc-cond');
+      t.appendChild(el('b', '', c.name || ''));
+      const lk = String(c.likelihood || '').toLowerCase();
+      t.appendChild(el('span', 'badge ' + (/high|عال/.test(lk) ? 'bad' : /moder|medium|متوسط/.test(lk) ? 'warn' : 'ok'), c.likelihood || ''));
+      li.appendChild(t); li.appendChild(el('p', 'note', c.why || '')); ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+  [['watchForTitle', 'What to watch', 'watchFor'], ['tipsTitle', 'What you can do', 'tips']].forEach(([tk, tdef, k]) => {
+    const arr = Array.isArray(d[k]) ? d[k] : [];
+    if (!arr.length) return;
+    box.appendChild(el('h4', '', d[tk] || tdef));
+    const ul = el('ul', 'fc-bullets'); arr.slice(0, 6).forEach(x => ul.appendChild(el('li', '', String(x)))); box.appendChild(ul);
+  });
+  box.appendChild(el('p', 'fc-disclaimer', d.disclaimer || 'This is not a medical diagnosis. Please talk to a doctor about any concern.'));
+}
+async function runForecast(){
+  const msg = $('fcMsg'), btn = $('fcBtn');
+  const st = historyStats();
+  if (!st){ msg.textContent = ' Keep monitoring for a little while - at least 12 saved readings are needed.'; return; }
+  if (!getKey()){ msg.innerHTML = ' Add your Gemini API key first: <a href="#settings">Open Settings</a>.'; return; }
+  const lang = $('fcLang').value, age = $('fcAge').value.trim(), notes = $('fcNotes').value.trim();
+  btn.disabled = true; msg.textContent = ' Analyzing your history...';
+  const prompt = [
+    'You are a careful health-insights assistant inside PulseCare, a heart-rate and blood-oxygen (SpO2) monitoring app.',
+    'Based ONLY on the user data below, estimate what health risks the person might face if these patterns continue, and which conditions are worth discussing with a doctor.',
+    'Rules: you are not a doctor and cannot diagnose; use cautious wording such as "may", "could", "worth checking". Do not invent data. If the readings look normal, say so and keep riskLevel "low". If values are dangerous (for example SpO2 below 90% or very abnormal heart rate), set riskLevel "high" and say to seek medical care.',
+    'Heart-rate and SpO2 values from a wearable sensor can be inaccurate, so mention that when it matters.',
+    'Write every text field in: ' + lang + '.',
+    'Return ONLY JSON with this shape: {"riskLevel":"low|moderate|high","riskLabel":"short label in the output language","summary":"2-3 sentences","conditionsTitle":"heading","possibleConditions":[{"name":"","likelihood":"Low|Moderate|High in the output language","why":"one sentence tied to the data"}],"watchForTitle":"heading","watchFor":["..."],"tipsTitle":"heading","tips":["..."],"disclaimer":"one sentence"}. Max 4 conditions, 4 watchFor, 5 tips.',
+    '',
+    'User age: ' + (age || 'not given'),
+    'User notes/symptoms: ' + (notes || 'none'),
+    'History summary (JSON): ' + JSON.stringify(st)
+  ].join('\n');
+  try {
+    const d = await geminiJSON(prompt);
+    renderForecast(d, lang); msg.textContent = '';
+    $('fcResult').scrollIntoView({behavior: 'smooth', block: 'start'});
+  } catch (err){ msg.textContent = ' Error: ' + err.message; }
+  btn.disabled = false;
+}
+$('fcBtn').onclick = runForecast;
 
 /* ===== AI assistant (real AI through our backend: POST /api/chat) ===== */
 const history = [];

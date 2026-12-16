@@ -264,3 +264,30 @@ tr + tr td{border-top:1px solid var(--line)}
   .spo-body{grid-template-columns:1fr;justify-items:center}
   .spo-body .chart-wrap{width:100%}
 }
+
+/* ---------- AI Health Forecast ---------- */
+.fc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 16px}
+.fc-stats div{background:var(--bg);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column}
+.fc-stats b{font-size:1.15rem}
+.fc-stats small{color:var(--mut)}
+.fc-form{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.fc-form label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:.85rem;font-weight:500}
+.fc-form .wide{grid-column:1/-1}
+.fc-form input,.fc-form select,.fc-form textarea{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--navy);outline:0;font:inherit;width:100%}
+.fc-form textarea{resize:vertical}
+.fc-form input:focus,.fc-form select:focus,.fc-form textarea:focus{border-color:var(--blue)}
+#fcBtn:disabled{opacity:.6;cursor:wait}
+.fc-summary{line-height:1.7;margin:4px 0 12px}
+#fcResult h4{margin:18px 0 8px;font-size:.95rem}
+.fc-list,.fc-bullets{margin:0;padding:0;list-style:none}
+.fc-list li{background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.fc-list .note{margin:6px 0 0}
+.fc-cond{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fc-bullets li{position:relative;padding:6px 0 6px 22px;line-height:1.55}
+.fc-bullets li::before{content:"\f058";font-family:"Font Awesome 6 Free";font-weight:900;position:absolute;left:0;top:7px;color:var(--teal);font-size:.85rem}
+#fcResult[dir=rtl] .fc-bullets li{padding:6px 22px 6px 0}
+#fcResult[dir=rtl] .fc-bullets li::before{left:auto;right:0}
+.fc-disclaimer{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:.85rem;line-height:1.6}
+.fc-teaser .btn{display:inline-block;text-decoration:none;margin-top:4px}
+.fc-teaser h3 > i{color:var(--blue)}
+@media (max-width:520px){.fc-stats{grid-template-columns:1fr 1fr}.fc-form{grid-template-columns:1fr}}

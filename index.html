@@ -25,6 +25,7 @@
       <a data-view="spo2" href="#spo2"><i class="fa-solid fa-lungs"></i> Blood Oxygen</a>
       <a data-view="daily" href="#daily"><i class="fa-solid fa-chart-column"></i> Daily Overview</a>
       <a data-view="ai" href="#ai"><i class="fa-solid fa-robot"></i> AI Assistant</a>
+      <a data-view="forecast" href="#forecast"><i class="fa-solid fa-wand-magic-sparkles"></i> Health Forecast</a>
       <a data-view="history" href="#history"><i class="fa-solid fa-clock-rotate-left"></i> History</a>
       <a data-view="device" href="#device"><i class="fa-solid fa-microchip"></i> Device Status</a>
       <a data-view="settings" href="#settings"><i class="fa-solid fa-gear"></i> Settings</a>
@@ -151,6 +152,12 @@
             <form class="chatform"><input placeholder="Type your message..." autocomplete="off"><button aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button></form>
           </section>
 
+          <section class="card fc-teaser">
+            <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI Health Forecast</h3>
+            <p class="note">Let the AI study your saved heart-rate and oxygen history and point out possible health risks to watch.</p>
+            <a class="btn" href="#forecast">Analyze my history</a>
+          </section>
+
           <section class="card healthy">
             <div class="hands"><i class="fa-solid fa-hand-holding-heart"></i></div>
             <div><h3>A Healthy Heart...<br>A Happier You <i class="fa-solid fa-heart"></i></h3><p>Keep monitoring, stay mindful, and take care of yourself.</p></div>
@@ -234,6 +241,27 @@
         </div>
         <form class="chatform"><input placeholder="Type your message..." autocomplete="off"><button aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button></form>
       </section>
+    </div>
+
+    <!-- ================= HEALTH FORECAST ================= -->
+    <div class="view" id="v-forecast" hidden>
+      <section class="card">
+        <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI Health Forecast</h3>
+        <p class="note">The AI reads your saved history (heart rate and blood oxygen) and estimates possible health risks. This is guidance only, not a diagnosis.</p>
+        <div class="fc-stats" id="fcStats"></div>
+        <div class="fc-form">
+          <label>Age <input id="fcAge" type="number" min="1" max="120" placeholder="e.g. 28"></label>
+          <label>Language
+            <select id="fcLang"><option value="English">English</option><option value="Arabic (Egyptian dialect)">العربية</option></select>
+          </label>
+          <label class="wide">Symptoms or notes (optional)
+            <textarea id="fcNotes" rows="3" maxlength="500" placeholder="e.g. dizziness when standing, family history of heart disease, poor sleep..."></textarea>
+          </label>
+        </div>
+        <button class="btn" id="fcBtn"><i class="fa-solid fa-wand-magic-sparkles"></i> Analyze my history</button>
+        <span class="note" id="fcMsg"></span>
+      </section>
+      <section class="card" id="fcResult" style="margin-top:20px" hidden></section>
     </div>
 
     <!-- ================= HISTORY ================= -->
