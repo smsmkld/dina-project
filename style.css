@@ -238,3 +238,29 @@ tr + tr td{border-top:1px solid var(--line)}
 .robot{font-size:2.4rem}
 
 .msg a,.bubble a{color:var(--blue-d);font-weight:600}
+
+/* ---------- Blood oxygen ---------- */
+:root{--teal:#0ea5a4;--teal-bg:#dff7f6}
+.spo-body{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
+.ring{position:relative;width:150px;height:150px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:10;stroke-linecap:round}
+.r-bg{stroke:var(--teal-bg)}
+.r-val{stroke:var(--teal);transition:stroke-dashoffset .6s ease,stroke .3s}
+.r-val[data-s="warn"]{stroke:#f59e0b}
+.r-val[data-s="bad"]{stroke:#dc2626}
+.r-text{position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;padding-top:50px}
+.r-text strong{font-size:2.6rem;line-height:1;font-weight:700}
+.r-text small{font-size:1rem;color:var(--mut);margin-left:2px}
+.spo-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.spo-stats div{background:var(--bg);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column}
+.spo-stats b{font-size:1.1rem}
+.spo-stats small{color:var(--mut)}
+.spo-top{display:flex;flex-wrap:wrap;align-items:center;gap:24px;margin-bottom:14px}
+.spo-top .note{max-width:460px;margin-top:10px}
+.badge.bad{background:#fee2e2;color:#dc2626}
+.spo-card h3 > i{color:var(--teal)}
+@media (max-width:520px){
+  .spo-body{grid-template-columns:1fr;justify-items:center}
+  .spo-body .chart-wrap{width:100%}
+}

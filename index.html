@@ -22,6 +22,7 @@
     <nav class="nav">
       <a data-view="dashboard" href="#dashboard"><i class="fa-solid fa-house"></i> Dashboard</a>
       <a data-view="live" href="#live"><i class="fa-solid fa-chart-line"></i> Live Monitoring</a>
+      <a data-view="spo2" href="#spo2"><i class="fa-solid fa-lungs"></i> Blood Oxygen</a>
       <a data-view="daily" href="#daily"><i class="fa-solid fa-chart-column"></i> Daily Overview</a>
       <a data-view="ai" href="#ai"><i class="fa-solid fa-robot"></i> AI Assistant</a>
       <a data-view="history" href="#history"><i class="fa-solid fa-clock-rotate-left"></i> History</a>
@@ -74,6 +75,22 @@
                 <span class="badge ok js-status"><i class="fa-solid fa-circle-check"></i> Normal Range</span>
               </div>
               <div class="chart-wrap"><canvas id="ecg" width="600" height="260"></canvas></div>
+            </div>
+          </section>
+
+          <section class="card spo-card">
+            <div class="card-head">
+              <h3><i class="fa-solid fa-lungs"></i> Blood Oxygen (SpO₂)</h3>
+              <span class="badge ok js-spo-status"></span>
+            </div>
+            <div class="spo-body">
+              <div class="ring"><svg viewBox="0 0 120 120"><circle class="r-bg" cx="60" cy="60" r="52"/><circle class="r-val js-ring" cx="60" cy="60" r="52"/></svg><div class="r-text"><strong data-k="spo2">97</strong><small>%</small></div></div>
+              <div class="chart-wrap"><canvas id="spoChart" width="600" height="200"></canvas></div>
+            </div>
+            <div class="spo-stats">
+              <div><b><span data-k="spoAvg">97</span>%</b><small>Average</small></div>
+              <div><b><span data-k="spoMax">99</span>%</b><small>Highest</small></div>
+              <div><b><span data-k="spoMin">95</span>%</b><small>Lowest</small></div>
             </div>
           </section>
 
@@ -161,6 +178,33 @@
       </section>
     </div>
 
+    <!-- ================= BLOOD OXYGEN ================= -->
+    <div class="view" id="v-spo2" hidden>
+      <section class="card">
+        <div class="card-head">
+          <h3><i class="fa-solid fa-lungs"></i> Blood Oxygen (SpO₂)</h3>
+          <div><span class="badge live js-live"></span></div>
+        </div>
+        <div class="spo-top">
+          <div class="ring"><svg viewBox="0 0 120 120"><circle class="r-bg" cx="60" cy="60" r="52"/><circle class="r-val js-ring" cx="60" cy="60" r="52"/></svg><div class="r-text"><strong data-k="spo2">97</strong><small>%</small></div></div>
+          <div>
+            <span class="badge ok js-spo-status"></span>
+            <p class="note">Normal blood oxygen is <b>95–100%</b>. Readings of 90–94% are low. Below 90% needs medical attention.</p>
+          </div>
+        </div>
+        <canvas id="spoChart2" width="1000" height="320"></canvas>
+      </section>
+      <section class="card" style="margin-top:20px">
+        <h3><i class="fa-solid fa-chart-column"></i> Today's Blood Oxygen</h3>
+        <div class="sum sum4">
+          <div><b><span data-k="spo2">97</span>%</b><small>Current</small></div>
+          <div><b><span data-k="spoAvg">97</span>%</b><small>Average</small></div>
+          <div><b><span data-k="spoMax">99</span>%</b><small>Highest</small></div>
+          <div><b><span data-k="spoMin">95</span>%</b><small>Lowest</small></div>
+        </div>
+      </section>
+    </div>
+
     <!-- ================= DAILY OVERVIEW ================= -->
     <div class="view" id="v-daily" hidden>
       <section class="card">
@@ -199,7 +243,7 @@
         <p class="note">A new reading is saved every 5 seconds while monitoring is running.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Time</th><th>BPM</th><th>Status</th></tr></thead>
+            <thead><tr><th>Time</th><th>BPM</th><th>SpO₂</th><th>Status</th></tr></thead>
             <tbody id="histBody"></tbody>
           </table>
         </div>
@@ -228,6 +272,7 @@
         <div class="set-row"><label for="setName">Your name</label><input id="setName" maxlength="20"></div>
         <div class="set-row"><label for="setLow">Normal range: minimum BPM</label><input id="setLow" type="number" min="30" max="100"></div>
         <div class="set-row"><label for="setHigh">Normal range: maximum BPM</label><input id="setHigh" type="number" min="60" max="220"></div>
+        <div class="set-row"><label for="setSpo">Blood oxygen: minimum normal %</label><input id="setSpo" type="number" min="80" max="99"></div>
         <div class="set-row"><label for="setSound">Heartbeat sound</label><input id="setSound" type="checkbox"></div>
         <div class="set-row"><label for="setKey">Gemini API key (for the AI Assistant)</label><input id="setKey" type="password" autocomplete="off" placeholder="Paste key here"></div>
     <p class="note" id="keyMsg">The key is stored only in this browser. It is never uploaded.</p>

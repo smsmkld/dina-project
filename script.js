@@ -8,10 +8,12 @@ const canvas = $('ecg'), canvas2 = $('ecg2'), gVal = $('gVal');
 let running = true, bpm = 72, sound = false;
 let readings = [72], seconds = 24 * 60, phase = 0;
 const wave = Array(300).fill(60);
+const spoSeries = Array.from({length: 60}, () => 96 + Math.random() * 2.5);
+let spo2 = 97, spoReadings = spoSeries.slice();
 const log = [];                              // history rows {time, bpm}
 
 /* ===== Settings (saved in the browser) ===== */
-const S = {name: 'User', low: 60, high: 100, sound: false};
+const S = {name: 'User', low: 60, high: 100, spoLow: 95, sound: false};
 try { Object.assign(S, JSON.parse(localStorage.getItem('pulsecare') || '{}')); } catch (e) {}
 function save(){ try { localStorage.setItem('pulsecare', JSON.stringify(S)); } catch (e) {} }
 
@@ -83,7 +85,7 @@ function setSound(v){
 all('.js-sound').forEach(b => b.onclick = () => setSound(!sound));
 
 /* ===== Router: sidebar links switch pages ===== */
-const views = ['dashboard', 'live', 'daily', 'ai', 'history', 'device', 'settings'];
+const views = ['dashboard', 'live', 'spo2', 'daily', 'ai', 'history', 'device', 'settings'];
 let current = 'dashboard';
 function route(){
   const h = location.hash.slice(1);
@@ -91,6 +93,7 @@ function route(){
   views.forEach(n => $('v-' + n).hidden = n !== current);
   all('.nav a').forEach(a => a.classList.toggle('active', a.dataset.view === current));
   if (current === 'history') renderHistory();
+  if (current === 'dashboard' || current === 'spo2') drawSpo();
   const act = document.querySelector('.nav a.active');
   if (act) act.scrollIntoView({inline: 'center', block: 'nearest'});
   window.scrollTo(0, 0);
@@ -127,6 +130,36 @@ function applyStatus(){
   });
 }
 
+/* ===== Blood oxygen (SpO2) ===== */
+const RING = 326.7;
+function spoState(v){
+  if (v >= S.spoLow) return ['ok', 'circle-check', 'Normal'];
+  if (v >= 90) return ['warn', 'triangle-exclamation', 'Low'];
+  return ['bad', 'triangle-exclamation', 'Very low'];
+}
+function applySpo(){
+  const v = Math.round(spo2), st = spoState(v);
+  all('.js-ring').forEach(r => { r.style.strokeDasharray = RING; r.style.strokeDashoffset = RING * (1 - Math.min(v, 100) / 100); r.dataset.s = st[0]; });
+  all('.js-spo-status').forEach(b => { b.className = 'badge js-spo-status ' + st[0]; b.innerHTML = '<i class="fa-solid fa-' + st[1] + '"></i> ' + st[2]; });
+}
+function drawSpoChart(cv, fs){
+  if (!cv) return;
+  const c = cv.getContext('2d'), w = cv.width, h = cv.height, L = fs * 3, B = 10, T = 10;
+  c.clearRect(0, 0, w, h);
+  c.font = fs + 'px Poppins, sans-serif'; c.fillStyle = '#16264f'; c.strokeStyle = '#e3ebf8'; c.lineWidth = 1;
+  const y = v => T + (h - B - T) * (1 - (v - 85) / 15);
+  [85, 90, 95, 100].forEach(v => { c.beginPath(); c.moveTo(L, y(v)); c.lineTo(w, y(v)); c.stroke(); c.fillText(v + '%', 4, y(v) + 5); });
+  const step = (w - L) / (spoSeries.length - 1);
+  c.beginPath();
+  spoSeries.forEach((v, i) => i ? c.lineTo(L + i * step, y(Math.min(Math.max(v, 85), 100))) : c.moveTo(L, y(Math.min(Math.max(v, 85), 100))));
+  c.strokeStyle = '#0ea5a4'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke();
+  c.lineTo(w, h - B); c.lineTo(L, h - B); c.closePath();
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(14,165,164,.20)'); g.addColorStop(1, 'rgba(14,165,164,0)');
+  c.fillStyle = g; c.fill();
+}
+function drawSpo(){ drawSpoChart($('spoChart'), 13); drawSpoChart($('spoChart2'), 17); }
+
 /* ===== Every second: new reading ===== */
 function tick(){
   if (!running) return;
@@ -137,6 +170,13 @@ function tick(){
   setAll('max', Math.max(95, ...readings));
   setAll('min', Math.min(58, ...readings));
   setAll('mins', Math.floor(seconds / 60));
+  spo2 = Math.min(Math.max(spo2 + (Math.random() - .5) * 0.9, 94.2), 99.6);
+  spoSeries.push(spo2); spoSeries.shift(); spoReadings.push(spo2);
+  setAll('spo2', Math.round(spo2));
+  setAll('spoAvg', Math.round(spoReadings.reduce((a, b) => a + b) / spoReadings.length));
+  setAll('spoMax', Math.round(Math.max(...spoReadings)));
+  setAll('spoMin', Math.round(Math.min(...spoReadings)));
+  applySpo(); drawSpo();
   setAll('sync', new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
 }
 setInterval(tick, 1000);
@@ -145,12 +185,12 @@ setInterval(tick, 1000);
 function renderHistory(){
   $('histBody').innerHTML = log.slice(-30).reverse().map(r => {
     const ok = r.bpm >= S.low && r.bpm <= S.high;
-    return '<tr><td>' + r.time + '</td><td><b>' + r.bpm + '</b></td><td>' + (ok ? '<i class="fa-solid fa-circle-check"></i> Normal' : '<i class="fa-solid fa-triangle-exclamation"></i> Out of range') + '</td></tr>';
-  }).join('') || '<tr><td colspan="3">No readings yet.</td></tr>';
+    return '<tr><td>' + r.time + '</td><td><b>' + r.bpm + '</b></td><td>' + r.spo2 + '%</td><td>' + (ok && r.spo2 >= S.spoLow ? '<i class="fa-solid fa-circle-check"></i> Normal' : '<i class="fa-solid fa-triangle-exclamation"></i> Out of range') + '</td></tr>';
+  }).join('') || '<tr><td colspan="4">No readings yet.</td></tr>';
 }
 setInterval(() => {
   if (!running) return;
-  log.push({time: new Date().toLocaleTimeString(), bpm});
+  log.push({time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2)});
   if (current === 'history') renderHistory();
 }, 5000);
 
@@ -192,7 +232,7 @@ const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-f
 function systemPrompt(v){
   return [
     'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
-    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM.',
+    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).',
     '',
     'Rules:',
     '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 4 short sentences).',
@@ -276,7 +316,7 @@ async function ask(text){
   history.push({role: 'user', content: text});
   const avg = Math.round(readings.reduce((a, b) => a + b) / readings.length);
   let reply;
-  const vitals = {bpm, avg, max: Math.max(95, ...readings), min: Math.min(58, ...readings), minutes: Math.floor(seconds / 60)};
+  const vitals = {spo2: Math.round(spo2), bpm, avg, max: Math.max(95, ...readings), min: Math.min(58, ...readings), minutes: Math.floor(seconds / 60)};
   try {
     if (getKey()) {
       reply = await askGeminiDirect(vitals, t => {
@@ -325,10 +365,11 @@ function applySettings(){
   $('heroName').textContent = S.name || 'User';
   applyStatus();
 }
-$('setName').value = S.name; $('setLow').value = S.low; $('setHigh').value = S.high;
+$('setSpo').value = S.spoLow; $('setName').value = S.name; $('setLow').value = S.low; $('setHigh').value = S.high;
 $('setName').oninput = e => { S.name = e.target.value.trim() || 'User'; save(); applySettings(); };
 $('setLow').onchange = e => { S.low = Number(e.target.value) || 60; save(); applySettings(); };
 $('setHigh').onchange = e => { S.high = Number(e.target.value) || 100; save(); applySettings(); };
+$('setSpo').onchange = e => { S.spoLow = Math.min(Math.max(Number(e.target.value) || 95, 80), 99); save(); applySpo(); };
 $('setSound').onchange = e => setSound(e.target.checked);
 $('setKey').value = getKey();
 $('setKey').onchange = e => {
@@ -344,5 +385,6 @@ setRunning(true);
 setSound(false);          // browsers block audio until a click, so it always starts off
 applySettings();
 setGauge(bpm);
+applySpo();
 route();
 requestAnimationFrame(loop);

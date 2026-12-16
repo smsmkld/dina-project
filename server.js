@@ -19,7 +19,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
 function buildSystem(v) {
   return [
     'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
-    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM.',
+    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).',
     '',
     'Rules:',
     '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 6 sentences).',
@@ -82,7 +82,7 @@ async function chat(req, res) {
     const body = JSON.parse(await readBody(req));
     const vit = body.vitals || {};
     const n = function (x) { return Math.round(Number(x)) || 0; };
-    const v = { bpm: n(vit.bpm), avg: n(vit.avg), max: n(vit.max), min: n(vit.min), minutes: n(vit.minutes) };
+    const v = { bpm: n(vit.bpm), avg: n(vit.avg), max: n(vit.max), min: n(vit.min), minutes: n(vit.minutes), spo2: n(vit.spo2) };
 
     let messages = (Array.isArray(body.messages) ? body.messages : [])
       .filter(function (m) { return (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim(); })
