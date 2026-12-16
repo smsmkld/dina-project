@@ -291,3 +291,32 @@ tr + tr td{border-top:1px solid var(--line)}
 .fc-teaser .btn{display:inline-block;text-decoration:none;margin-top:4px}
 .fc-teaser h3 > i{color:var(--blue)}
 @media (max-width:520px){.fc-stats{grid-template-columns:1fr 1fr}.fc-form{grid-template-columns:1fr}}
+
+/* ---------- Login ---------- */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,#1b3a8a,#1f6feb 60%,#5ac8fa)}
+.login-card{width:100%;max-width:420px;background:#fff;border-radius:24px;padding:30px 28px;box-shadow:0 20px 60px rgba(10,30,90,.35)}
+.login-card .logo{width:60px;height:60px;border-radius:18px;background:var(--blue-l);color:var(--blue);font-size:1.6rem;margin:0 auto 12px}
+.login-card h2{text-align:center;font-size:1.4rem}
+.login-card > .note{text-align:center;margin:6px 0 18px}
+.login form{display:flex;flex-direction:column;gap:14px}
+.login label{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:500;color:var(--mut)}
+.login .opt{font-weight:400;opacity:.8}
+.login input{padding:12px 14px;border:1px solid var(--line);border-radius:12px;outline:0;color:var(--navy);width:100%}
+.login input:focus{border-color:var(--blue)}
+.lg-btn{padding:13px;font-size:1rem;margin-top:4px}
+.lg-err{color:#dc2626;font-size:.82rem;min-height:1em;margin:0}
+#lgExisting{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+#lgExisting .note{margin:0 0 10px;text-align:left}
+.lg-users{display:flex;flex-direction:column;gap:8px;max-height:200px;overflow:auto}
+.lg-user{display:flex;flex-direction:column;align-items:flex-start;background:var(--bg);border-radius:12px;padding:10px 14px;text-align:left;color:var(--navy)}
+.lg-user:hover{background:#dfeaff}
+.lg-user small{color:var(--mut)}
+.user-chip{margin-left:0;display:flex;align-items:center;gap:8px;background:#fff;box-shadow:var(--shadow);border-radius:999px;padding:8px 14px;color:var(--blue-d);font-weight:600}
+.user-chip i:first-child{color:var(--blue)}
+.user-chip i:last-child{color:var(--mut);font-size:.8rem}
+.user-chip:hover{background:var(--blue-l)}
+.btn-danger{background:#fee2e2;color:#dc2626}
+.btn-danger:hover{background:#fecaca}
+.set-row input[type=number]{width:160px}
+.set-row span .btn{padding:8px 14px}
+@media (max-width:520px){#chipName{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.set-row span{display:flex;gap:8px;flex-wrap:wrap}}

@@ -10,12 +10,13 @@ let readings = [72], seconds = 24 * 60, phase = 0;
 const wave = Array(300).fill(60);
 const spoSeries = Array.from({length: 60}, () => 96 + Math.random() * 2.5);
 let spo2 = 97, spoReadings = spoSeries.slice();
-const log = (() => { try { return JSON.parse(localStorage.getItem('pulsecare_log') || '[]'); } catch (e) { return []; } })();                              // history rows {time, bpm}
+const log = (() => { try { return JSON.parse(localStorage.getItem('pulsecare_log' + PC.ns) || '[]'); } catch (e) { return []; } })();                              // history rows {time, bpm}
 
 /* ===== Settings (saved in the browser) ===== */
 const S = {name: 'User', low: 60, high: 100, spoLow: 95, sound: false};
-try { Object.assign(S, JSON.parse(localStorage.getItem('pulsecare') || '{}')); } catch (e) {}
-function save(){ try { localStorage.setItem('pulsecare', JSON.stringify(S)); } catch (e) {} }
+try { Object.assign(S, JSON.parse(localStorage.getItem('pulsecare' + PC.ns) || '{}')); } catch (e) {}
+S.name = PC.user.name;
+function save(){ try { localStorage.setItem('pulsecare' + PC.ns, JSON.stringify(S)); } catch (e) {} }
 
 /* ===== Gauge ===== */
 const ARC = 386;
@@ -193,7 +194,7 @@ setInterval(() => {
   if (!running) return;
   log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2)});
   if (log.length > 2000) log.splice(0, log.length - 2000);
-  try { localStorage.setItem('pulsecare_log', JSON.stringify(log)); } catch (e) {}
+  try { localStorage.setItem('pulsecare_log' + PC.ns, JSON.stringify(log)); } catch (e) {}
   if (current === 'history') renderHistory();
   if (current === 'forecast') renderFcStats();
 }, 5000);
@@ -236,9 +237,14 @@ const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flas
 const BUSY = /high demand|overloaded|unavailable|try again later|\b503\b/i;
 const friendlyErr = m => BUSY.test(m) ? "Google's AI servers are busy right now. Please try again in a minute." : m;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+function profileLine(){
+  const u = PC.user;
+  return 'User profile: name ' + u.name + ', age ' + u.age + ', chronic condition: ' + (u.condition || 'none reported') + '. Take the age and condition into account (for example, normal ranges and cautions differ with age or conditions such as diabetes, hypertension, asthma or heart disease).';
+}
 function systemPrompt(v){
   return [
     'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
+    profileLine(),
     'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).',
     '',
     'Rules:',
@@ -419,6 +425,7 @@ async function runForecast(){
     'Return ONLY JSON with this shape: {"riskLevel":"low|moderate|high","riskLabel":"short label in the output language","summary":"2-3 sentences","conditionsTitle":"heading","possibleConditions":[{"name":"","likelihood":"Low|Moderate|High in the output language","why":"one sentence tied to the data"}],"watchForTitle":"heading","watchFor":["..."],"tipsTitle":"heading","tips":["..."],"disclaimer":"one sentence"}. Max 4 conditions, 4 watchFor, 5 tips.',
     '',
     'User age: ' + (age || 'not given'),
+    'Chronic condition: ' + (PC.user.condition || 'none reported'),
     'User notes/symptoms: ' + (notes || 'none'),
     'History summary (JSON): ' + JSON.stringify(st)
   ].join('\n');
@@ -467,7 +474,7 @@ async function ask(text){
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           signal: AbortSignal.timeout(45000),
-          body: JSON.stringify({messages: history, vitals})
+          body: JSON.stringify({messages: history, vitals, profile: {name: PC.user.name, age: PC.user.age, condition: PC.user.condition || ''}})
         });
         data = await r.json();
       } catch (e) { throw noKey(); }                       // no backend here and no key saved
@@ -503,7 +510,16 @@ function applySettings(){
   applyStatus();
 }
 $('setSpo').value = S.spoLow; $('setName').value = S.name; $('setLow').value = S.low; $('setHigh').value = S.high;
-$('setName').oninput = e => { S.name = e.target.value.trim() || 'User'; save(); applySettings(); };
+$('chipName').textContent = PC.user.name;
+$('fcAge').value = PC.user.age;
+$('setAge').value = PC.user.age; $('setCond').value = PC.user.condition || '';
+function saveProfile(){ PC.saveUsers(); $('chipName').textContent = PC.user.name; $('fcAge').value = PC.user.age; }
+$('setName').oninput = e => { PC.user.name = e.target.value.trim() || 'User'; S.name = PC.user.name; save(); saveProfile(); applySettings(); };
+$('setAge').onchange = e => { const a = Number(e.target.value); if (a >= 1 && a <= 120){ PC.user.age = a; saveProfile(); } else e.target.value = PC.user.age; };
+$('setCond').onchange = e => { PC.user.condition = e.target.value.trim(); saveProfile(); };
+$('userChip').onclick = () => PC.logout();
+$('switchBtn').onclick = () => PC.logout();
+$('delBtn').onclick = () => { if (confirm('Delete this profile and all its saved readings from this browser?')) PC.removeUser(); };
 $('setLow').onchange = e => { S.low = Number(e.target.value) || 60; save(); applySettings(); };
 $('setHigh').onchange = e => { S.high = Number(e.target.value) || 100; save(); applySettings(); };
 $('setSpo').onchange = e => { S.spoLow = Math.min(Math.max(Number(e.target.value) || 95, 80), 99); save(); applySpo(); };

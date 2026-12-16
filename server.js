@@ -13,12 +13,13 @@ const TIMEOUT_MS = Number(process.env.TIMEOUT_MS) || 10000;  // max wait per mod
 const MODELS = Array.from(new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'].filter(Boolean)));
 let best = null;                                              // remembers the last model that worked
 
-const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/script.js': 'script.js' };
+const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/script.js': 'script.js', '/login.js': 'login.js', '/config.js': 'config.js' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
-function buildSystem(v) {
+function buildSystem(v, p) {
   return [
     'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
+    p ? 'User profile: name ' + p.name + ', age ' + p.age + ', chronic condition: ' + (p.condition || 'none reported') + '. Take the age and condition into account.' : '',
     'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).',
     '',
     'Rules:',
@@ -82,6 +83,7 @@ async function chat(req, res) {
     const body = JSON.parse(await readBody(req));
     const vit = body.vitals || {};
     const n = function (x) { return Math.round(Number(x)) || 0; };
+    const pr = body.profile && typeof body.profile === 'object' ? { name: String(body.profile.name || '').slice(0, 30), age: n(body.profile.age), condition: String(body.profile.condition || '').slice(0, 60) } : null;
     const v = { bpm: n(vit.bpm), avg: n(vit.avg), max: n(vit.max), min: n(vit.min), minutes: n(vit.minutes), spo2: n(vit.spo2) };
 
     let messages = (Array.isArray(body.messages) ? body.messages : [])
@@ -98,7 +100,7 @@ async function chat(req, res) {
     const payloadFor = function (model) {
       const cfg = { maxOutputTokens: 1000 };
       if (model.indexOf('gemini-2.5') === 0) cfg.thinkingConfig = { thinkingBudget: 0 };
-      return JSON.stringify({ systemInstruction: { parts: [{ text: buildSystem(v) }] }, contents: contents, generationConfig: cfg });
+      return JSON.stringify({ systemInstruction: { parts: [{ text: buildSystem(v, pr) }] }, contents: contents, generationConfig: cfg });
     };
 
     try {
