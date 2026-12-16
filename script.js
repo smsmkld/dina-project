@@ -220,7 +220,8 @@ async function askGeminiDirect(v, onText){
       if (!r.ok){
         let d = {}; try { d = await r.json(); } catch (e) {}
         lastErr = (d.error && d.error.message) || ('HTTP ' + r.status);
-        if (r.status === 403 || (r.status === 400 && /api key/i.test(lastErr))) throw new Error('The API key is not valid. Gemini keys start with "AIza" - create one at aistudio.google.com/apikey and paste it in Settings.');
+        if (r.status === 401 || r.status === 403 || /api key not valid|api key is not valid|API_KEY_INVALID|invalid api key|api key expired/i.test(lastErr)) throw new Error('The API key is not valid. Gemini keys start with "AIza" - create one at aistudio.google.com/apikey and paste it in Settings.');
+        if (r.status === 429) throw new Error('Too many requests or the free quota is used up. Wait a minute and try again.');
         continue;
       }
       const reader = r.body.getReader(), dec = new TextDecoder();
@@ -245,7 +246,7 @@ async function askGeminiDirect(v, onText){
       lastErr = 'Empty reply';
     } catch (e) {
       clearTimeout(timer);
-      if (/API key is not valid/.test(e.message)) throw e;
+      if (/API key is not valid|Too many requests/.test(e.message)) throw e;
       if (text.trim()) return text.trim();                      // got part of an answer: keep it
       lastErr = e.name === 'AbortError' ? 'The assistant took too long. Please try again.' : e.message;
     }
