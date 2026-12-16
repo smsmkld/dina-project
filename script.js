@@ -521,7 +521,7 @@ $('setSpo').value = S.spoLow; $('setName').value = S.name; $('setLow').value = S
 $('chipName').textContent = PC.user.name;
 $('fcAge').value = PC.user.age;
 $('setAge').value = PC.user.age; $('setCond').value = PC.user.condition || '';
-function saveProfile(){ PC.saveUsers(); $('chipName').textContent = PC.user.name; $('fcAge').value = PC.user.age; }
+function saveProfile(){ PC.saveUsers(); if (PC.syncProfile) PC.syncProfile(); $('chipName').textContent = PC.user.name; $('fcAge').value = PC.user.age; }
 $('setName').oninput = e => { PC.user.name = e.target.value.trim() || 'User'; S.name = PC.user.name; save(); saveProfile(); applySettings(); };
 $('setAge').onchange = e => { const a = Number(e.target.value); if (a >= 1 && a <= 120){ PC.user.age = a; saveProfile(); } else e.target.value = PC.user.age; };
 $('setCond').onchange = e => { PC.user.condition = e.target.value.trim(); saveProfile(); };

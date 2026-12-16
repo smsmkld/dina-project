@@ -330,3 +330,10 @@ tr + tr td{border-top:1px solid var(--line)}
 .chatform input,.fc-form textarea{text-align:start}
 /* masked key field without a password input (stops the browser's "Save password?" prompt) */
 .secret{-webkit-text-security:disc;text-security:disc}
+
+/* ---------- Sign in / Sign up tabs ---------- */
+.lg-tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:999px;margin-bottom:16px}
+.lg-tabs button{flex:1;background:none;padding:9px;border-radius:999px;color:var(--mut);font-weight:600}
+.lg-tabs button.on{background:var(--blue);color:#fff}
+.login label[hidden]{display:none}
+.lg-wait{opacity:.7;pointer-events:none}

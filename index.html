@@ -14,16 +14,22 @@
   <div class="login-card">
     <div class="logo"><i class="fa-solid fa-heart-pulse"></i></div>
     <h2>Welcome to PulseCare</h2>
-    <p class="note">Create your profile to start. Your readings stay on this device.</p>
+    <p class="note" id="lgIntro">Create your profile to start. Your readings stay on this device.</p>
+    <div class="lg-tabs" id="lgTabs" hidden>
+      <button type="button" data-m="in" class="on">Sign in</button>
+      <button type="button" data-m="up">Sign up</button>
+    </div>
     <form id="loginForm" autocomplete="off">
-      <label>Your name <input id="lgName" maxlength="20" placeholder="xxxxxx"></label>
-      <label>Age <input id="lgAge" type="number" min="1" max="120" placeholder="e.g. 21"></label>
-      <label><span>Chronic condition <span class="opt">(optional)</span></span>
+      <label class="rm" hidden>Username <input id="lgUser" maxlength="20" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"></label>
+      <label class="rm" hidden>Password <input id="lgPass" type="password" maxlength="64" autocomplete="current-password"></label>
+      <label class="up">Your name <input id="lgName" maxlength="20" placeholder="xxxxxx"></label>
+      <label class="up">Age <input id="lgAge" type="number" min="1" max="120" placeholder="e.g. 21"></label>
+      <label class="up"><span>Chronic condition <span class="opt">(optional)</span></span>
         <input id="lgCond" list="lgConds" maxlength="60" placeholder="e.g. diabetes, asthma">
       </label>
       <datalist id="lgConds"><option value="Diabetes"><option value="High blood pressure"><option value="Asthma"><option value="Heart disease"><option value="Anemia"></datalist>
       <p class="lg-err" id="lgErr"></p>
-      <button class="btn lg-btn" type="submit">Start monitoring</button>
+      <button class="btn lg-btn" id="lgSubmit" type="submit">Start monitoring</button>
     </form>
     <div id="lgExisting" hidden>
       <p class="note">Or continue as</p>
