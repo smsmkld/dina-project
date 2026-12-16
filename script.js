@@ -220,7 +220,7 @@ async function askGeminiDirect(v, onText){
       if (!r.ok){
         let d = {}; try { d = await r.json(); } catch (e) {}
         lastErr = (d.error && d.error.message) || ('HTTP ' + r.status);
-        if (r.status === 403 || (r.status === 400 && /api key/i.test(lastErr))) throw new Error('The API key is not valid. Check it in Settings.');
+        if (r.status === 403 || (r.status === 400 && /api key/i.test(lastErr))) throw new Error('The API key is not valid. Gemini keys start with "AIza" - create one at aistudio.google.com/apikey and paste it in Settings.');
         continue;
       }
       const reader = r.body.getReader(), dec = new TextDecoder();
@@ -333,7 +333,9 @@ $('setKey').value = getKey();
 $('setKey').onchange = e => {
   const v = e.target.value.trim();
   try { v ? localStorage.setItem('pulsecare_key', v) : localStorage.removeItem('pulsecare_key'); } catch (err) {}
-  $('keyMsg').textContent = v ? 'Key saved in this browser only.' : 'Key removed.';
+  $('keyMsg').textContent = !v ? 'Key removed.'
+    : v.indexOf('AIza') === 0 ? 'Key saved in this browser only.'
+    : 'Saved, but this does not look like a Gemini API key (they start with "AIza"). Create one at aistudio.google.com/apikey.';
 };
 
 /* ===== Start ===== */
