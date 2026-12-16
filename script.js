@@ -232,7 +232,10 @@ renderBars($('bars2'), ['8AM','9AM','10AM','11AM','12PM','1PM','2PM'], [68,72,70
 
 /* ===== Direct Gemini call (key stays in this browser only) ===== */
 const getKey = () => { try { return localStorage.getItem('pulsecare_key') || ''; } catch (e) { return ''; } };
-const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
+const GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
+const BUSY = /high demand|overloaded|unavailable|try again later|\b503\b/i;
+const friendlyErr = m => BUSY.test(m) ? "Google's AI servers are busy right now. Please try again in a minute." : m;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 function systemPrompt(v){
   return [
     'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
@@ -295,7 +298,7 @@ async function askGeminiDirect(v, onText){
       lastErr = e.name === 'AbortError' ? 'The assistant took too long. Please try again.' : e.message;
     }
   }
-  throw new Error(lastErr);
+  throw new Error(friendlyErr(lastErr));
 }
 
 /* ===== AI Health Forecast ===== */
@@ -337,6 +340,8 @@ const FORECAST_SCHEMA = {
 };
 async function geminiJSON(prompt){
   let lastErr = 'unknown error';
+  for (let round = 0; round < 3; round++){
+  if (round) await sleep(2000 * round);              // Google is busy: wait a little and try all models again
   for (const model of GEMINI_MODELS){
     const cfg = {maxOutputTokens: 3500, responseMimeType: 'application/json', responseSchema: FORECAST_SCHEMA};
     if (model.indexOf('gemini-2.5') === 0) cfg.thinkingConfig = {thinkingBudget: 0};
@@ -363,7 +368,9 @@ async function geminiJSON(prompt){
         : e instanceof SyntaxError ? 'The AI sent an unreadable answer. Please press Analyze again.' : e.message;
     }
   }
-  throw new Error(lastErr);
+  if (!BUSY.test(lastErr)) break;
+  }
+  throw new Error(friendlyErr(lastErr));
 }
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function renderForecast(d, lang){
