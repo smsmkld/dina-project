@@ -14,25 +14,32 @@
   let callActive = false, muted = false, listening = false, speakOn = false, rec = null, silentRounds = 0, speakToken = 0;
   try { speakOn = localStorage.getItem('pulsecare_speak') === '1'; } catch (e) {}
 
+  /* Arabic arrives with diacritics (tashkeel) so the voice pronounces it right; on screen we show it without them */
+  const plain = t => String(t).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+  /* language the person speaks: Arabic (Egyptian) or English. Default follows the site language. */
+  let vlang = AR ? 'ar' : 'en';
+  try { const s = localStorage.getItem('pulsecare_voice_lang'); if (s === 'ar' || s === 'en') vlang = s; } catch (e) {}
+
   window.PCVoice = {
     supported: !!SR,
     short: () => callActive || speakOn,
+    plain: plain,
     afterReply: text => { if (!callActive && speakOn) speak(text); }
   };
 
   if (!SR) return;   // unsupported browser: leave the page exactly as it was
 
-  const LANG = AR ? 'ar-EG' : 'en-US';
+  const recLang = () => (vlang === 'ar' ? 'ar-EG' : 'en-US');
   const say = (msg, isErr) => { hint.textContent = msg; hint.hidden = !msg; hint.classList.toggle('err', !!isErr); };
 
   /* ---------- speaking ---------- */
   let voices = [];
   function loadVoices() { voices = synth ? synth.getVoices() : []; }
   if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
-  function pickVoice() {
-    const base = AR ? 'ar' : 'en';
-    const list = voices.filter(v => v.lang && v.lang.toLowerCase().indexOf(base) === 0);
-    return list.find(v => v.lang.toLowerCase() === LANG.toLowerCase()) || list[0] || null;
+  function pickVoice(base, wanted) {
+    const list = voices.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').indexOf(base) === 0);
+    const exact = c => list.find(v => v.lang.toLowerCase().replace('_', '-') === c.toLowerCase());
+    return exact(wanted) || (base === 'en' && exact('en-GB')) || list[0] || null;
   }
   function clean(t) {
     return String(t)
@@ -51,15 +58,17 @@
   function speak(text) {   // returns a promise that resolves when finished (or skipped)
     return new Promise(resolve => {
       if (!synth) return resolve();
-      const voice = pickVoice();
-      if (!voice && AR && voices.length) { say(T('No voice for this language was found on this device, so replies will be text only.')); return resolve(); }
+      const isAr = /[\u0600-\u06FF]/.test(text);          // speak in the language of the reply itself
+      const lang = isAr ? 'ar-EG' : 'en-US';
+      const voice = pickVoice(isAr ? 'ar' : 'en', lang);
+      if (!voice && voices.length) { say(T('No voice for this language was found on this device, so replies will be text only.')); return resolve(); }
       stopSpeaking();
       const token = speakToken, parts = chunks(clean(text));
       let i = 0;
       (function next() {
         if (token !== speakToken || i >= parts.length) return resolve();
         const u = new SpeechSynthesisUtterance(parts[i++]);
-        u.lang = LANG; if (voice) u.voice = voice; u.rate = 1;
+        u.lang = voice ? voice.lang : lang; if (voice) u.voice = voice; u.rate = 1;
         u.onend = next; u.onerror = () => resolve();
         synth.speak(u);
       })();
@@ -69,7 +78,7 @@
   /* ---------- listening ---------- */
   function makeRec() {
     const r = new SR();
-    r.lang = LANG; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.lang = recLang(); r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
     return r;
   }
   function errText(code) {
@@ -189,11 +198,33 @@
     if (!callActive) return;
     if (res.noKey) { endCall(T('To use the assistant, add your Gemini API key first.')); return; }
     if (!res.ok) { textEl.textContent = res.text || T('Something went wrong. Please try again.'); setTimeout(listen, 2200); return; }
-    textEl.textContent = clean(res.text);
+    textEl.textContent = clean(plain(res.text));
     setState('speaking');
     await speak(res.text);
     if (callActive && !muted) listen();
   }
+
+  /* language pill (AI page) + button inside the call: which language you speak */
+  const NAMES = {ar: 'العربية', en: 'English'};
+  const pill = document.createElement('button');
+  pill.type = 'button'; pill.className = 'vlang-btn';
+  const callLangBtn = $('callLang');
+  function paintLang() {
+    pill.innerHTML = '<i class="fa-solid fa-language"></i> <span></span>';
+    pill.querySelector('span').textContent = NAMES[vlang];
+    pill.title = T('Speech language');
+    if (callLangBtn) callLangBtn.querySelector('span').textContent = NAMES[vlang];
+  }
+  function toggleLang() {
+    vlang = vlang === 'ar' ? 'en' : 'ar';
+    try { localStorage.setItem('pulsecare_voice_lang', vlang); } catch (e) {}
+    paintLang();
+    if (callActive && listening) { try { if (rec) { rec.onend = null; rec.abort(); } } catch (e) {} rec = null; listening = false; listen(); }   // restart with the new language
+  }
+  pill.onclick = toggleLang;
+  if (callLangBtn) callLangBtn.onclick = toggleLang;
+  paintLang();
+  $('callBtn').parentNode.insertBefore(pill, $('callBtn'));
 
   $('callBtn').hidden = false;
   $('callBtn').onclick = startCall;

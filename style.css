@@ -438,3 +438,11 @@ body.in-call{overflow:hidden}
 .call-round.end:hover i{background:#E23C50}
 .call-round:focus-visible{outline-offset:6px;border-radius:14px}
 @media (max-width:560px){.card-head .call-start span{display:none}.card-head .call-start{padding:9px 13px}}
+
+.vlang-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid #C5DCD6;border-radius:var(--r-ctl);background:rgba(255,255,255,.6);font-weight:500;font-size:.88rem;white-space:nowrap;transition:border-color .18s}
+.vlang-btn:hover{border-color:var(--ink)}
+.vlang-btn i{color:var(--text-2)}
+.card-head:has(.vlang-btn){flex-wrap:wrap}
+.card-head .vlang-btn{margin-inline-start:auto}
+.card-head .vlang-btn + .call-start{margin-inline-start:0}
+@media (max-width:560px){.vlang-btn{padding:8px 11px}}

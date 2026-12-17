@@ -351,7 +351,7 @@ function systemPrompt(v){
   return [
     'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
     profileLine(),
-    (window.PCVoice && window.PCVoice.short()) ? 'The user is talking to you by voice and may be unable to type or read. Reply in 1 to 3 short, calm, spoken sentences. No lists, markdown, emojis or links.' : '',
+    (window.PCVoice && window.PCVoice.short()) ? 'VOICE MODE: the user is talking to you by voice and may be unable to type or read. Your answer will be read aloud by a text-to-speech voice. Reply in the same language the user just spoke. If the user spoke Arabic, answer in natural, friendly Egyptian colloquial Arabic (عامية مصرية) with simple everyday words, and write EVERY word with full Arabic diacritics (tashkeel: fatha, damma, kasra, sukun, shadda, tanwin) so the voice pronounces it correctly. If the user spoke English, answer in simple natural English. Keep it to 1 to 3 short, calm sentences. No lists, markdown, emojis, links or numbers written as symbols.' : '',
     'The app interface language is ' + (window.I18N && window.I18N.ar ? 'Arabic (Egyptian dialect)' : 'English') + '. Reply in the language the user writes in; if unsure, use the interface language.',
     'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).',
     '',
@@ -558,6 +558,8 @@ function addMsg(role, text){
 }
 addMsg('bot', T("Hi! I'm your wellbeing assistant. Tell me how you're feeling."));
 
+/* spoken Arabic arrives with diacritics (for the voice); on screen we show it without them */
+const vis = s => (window.PCVoice && window.PCVoice.plain) ? window.PCVoice.plain(s) : s;
 async function ask(text){
   if (waiting || !text) return {ok: false, text: ''};
   waiting = true;
@@ -572,7 +574,7 @@ async function ask(text){
   try {
     if (getKey()) {
       reply = await askGeminiDirect(vitals, t => {
-        pending.textContent = t; $('bubble').textContent = t; $('log').scrollTop = $('log').scrollHeight;
+        pending.textContent = vis(t); $('bubble').textContent = vis(t); $('log').scrollTop = $('log').scrollHeight;
       });          // key saved in this browser (Settings)
     } else {
       const noKey = () => { const er = new Error('No API key'); er.noKey = true; return er; };
@@ -589,7 +591,7 @@ async function ask(text){
       if (!r.ok) throw new Error(data.error || 'Request failed');
       reply = data.reply;
     }
-    history.push({role: 'assistant', content: reply});
+    history.push({role: 'assistant', content: vis(reply)});
     ok = true;
   } catch (err) {
     console.error(err);
@@ -601,7 +603,7 @@ async function ask(text){
       pending.innerHTML = html; $('bubble').innerHTML = html; reply = null;
     }
   }
-  if (reply !== null){ pending.textContent = reply; $('bubble').textContent = reply; }
+  if (reply !== null){ pending.textContent = vis(reply); $('bubble').textContent = vis(reply); }
   $('log').scrollTop = $('log').scrollHeight;
   waiting = false;
   all('.chatform input').forEach(i => { i.disabled = false; });
