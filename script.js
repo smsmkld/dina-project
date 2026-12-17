@@ -39,14 +39,28 @@ function beatShape(t){
 }
 
 /* ===== Drawing (works for any canvas) ===== */
+/* colors come from CSS custom properties on the canvas (--c-line, --c-text, --c-grid, --c-fill-a, --c-fill-b, --c-glow) */
+const chartTheme = new WeakMap();
+function themeOf(cv){
+  let t = chartTheme.get(cv);
+  if (!t){
+    const cs = getComputedStyle(cv), g = n => cs.getPropertyValue(n).trim();
+    t = {line: g('--c-line') || '#E5484D', text: g('--c-text') || '#5B7279', grid: g('--c-grid') || '#DCE6E4',
+         fillA: g('--c-fill-a') || 'rgba(229,72,77,.16)', fillB: g('--c-fill-b') || 'rgba(229,72,77,0)', glow: Number(g('--c-glow')) || 0};
+    chartTheme.set(cv, t);
+  }
+  return t;
+}
+const CHART_FONT = '"IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif';
 function drawChart(cv, fs){
   const c = cv.getContext('2d'), w = cv.width, h = cv.height, L = fs * 3, B = fs * 2, T = 10;
   c.clearRect(0, 0, w, h);
-  c.font = fs + 'px Poppins, sans-serif'; c.fillStyle = '#16264f'; c.strokeStyle = '#e3ebf8'; c.lineWidth = 1;
+  const th = themeOf(cv);
+  c.font = fs + 'px ' + CHART_FONT; c.fillStyle = th.text; c.strokeStyle = th.grid; c.lineWidth = 1;
   const y = v => T + (h - B - T) * (1 - (v - 40) / 60);
   [40, 60, 80, 100].forEach(v => {
     c.beginPath(); c.moveTo(L, y(v)); c.lineTo(w, y(v)); c.stroke();
-    c.fillText(v, 4, y(v) + 5);
+    c.fillText(v, 12, y(v) + 5);
   });
   const now = new Date();
   for (let i = 0; i < 5; i++){
@@ -56,10 +70,12 @@ function drawChart(cv, fs){
   const step = (w - L) / (wave.length - 1);
   c.beginPath();
   wave.forEach((v, i) => i ? c.lineTo(L + i * step, y(v)) : c.moveTo(L, y(v)));
-  c.strokeStyle = '#1f6feb'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke();
+  c.strokeStyle = th.line; c.lineWidth = 2.5; c.lineJoin = 'round';
+  if (th.glow){ c.shadowColor = th.line; c.shadowBlur = th.glow; }
+  c.stroke(); c.shadowBlur = 0;
   c.lineTo(w, h - B); c.lineTo(L, h - B); c.closePath();
   const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, 'rgba(31,111,235,.18)'); g.addColorStop(1, 'rgba(31,111,235,0)');
+  g.addColorStop(0, th.fillA); g.addColorStop(1, th.fillB);
   c.fillStyle = g; c.fill();
 }
 
@@ -117,8 +133,8 @@ function loop(now){
       all('.js-heart').forEach(h => { h.classList.add('beat'); setTimeout(() => h.classList.remove('beat'), 350); });
     }
     if (t < 0.22) beatFired = false;
-    if (current === 'dashboard') drawChart(canvas, 14);
-    if (current === 'live') drawChart(canvas2, 18);
+    if (current === 'dashboard') drawChart(canvas, 21);
+    if (current === 'live') drawChart(canvas2, 19);
   }
   last = now;
   requestAnimationFrame(loop);
@@ -149,19 +165,20 @@ function drawSpoChart(cv, fs){
   if (!cv) return;
   const c = cv.getContext('2d'), w = cv.width, h = cv.height, L = fs * 3, B = 10, T = 10;
   c.clearRect(0, 0, w, h);
-  c.font = fs + 'px Poppins, sans-serif'; c.fillStyle = '#16264f'; c.strokeStyle = '#e3ebf8'; c.lineWidth = 1;
+  const th = themeOf(cv);
+  c.font = fs + 'px ' + CHART_FONT; c.fillStyle = th.text; c.strokeStyle = th.grid; c.lineWidth = 1;
   const y = v => T + (h - B - T) * (1 - (v - 85) / 15);
-  [85, 90, 95, 100].forEach(v => { c.beginPath(); c.moveTo(L, y(v)); c.lineTo(w, y(v)); c.stroke(); c.fillText(v + '%', 4, y(v) + 5); });
+  [85, 90, 95, 100].forEach(v => { c.beginPath(); c.moveTo(L, y(v)); c.lineTo(w, y(v)); c.stroke(); c.fillText(v + '%', 12, y(v) + 5); });
   const step = (w - L) / (spoSeries.length - 1);
   c.beginPath();
   spoSeries.forEach((v, i) => i ? c.lineTo(L + i * step, y(Math.min(Math.max(v, 85), 100))) : c.moveTo(L, y(Math.min(Math.max(v, 85), 100))));
-  c.strokeStyle = '#0ea5a4'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke();
+  c.strokeStyle = th.line; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke();
   c.lineTo(w, h - B); c.lineTo(L, h - B); c.closePath();
   const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, 'rgba(14,165,164,.20)'); g.addColorStop(1, 'rgba(14,165,164,0)');
+  g.addColorStop(0, th.fillA); g.addColorStop(1, th.fillB);
   c.fillStyle = g; c.fill();
 }
-function drawSpo(){ drawSpoChart($('spoChart'), 13); drawSpoChart($('spoChart2'), 17); }
+function drawSpo(){ drawSpoChart($('spoChart'), 19); drawSpoChart($('spoChart2'), 18); }
 
 /* ===== Notifications (bell) ===== */
 const NOTES_KEY = 'pulsecare_notes' + PC.ns;
