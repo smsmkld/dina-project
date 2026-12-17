@@ -1,4 +1,5 @@
 /* ===== Helpers ===== */
+const T = (window.I18N && window.I18N.t) || (x => x);
 const $ = id => document.getElementById(id);
 const all = sel => document.querySelectorAll(sel);
 const setAll = (k, v) => all('[data-k="' + k + '"]').forEach(e => e.textContent = v);
@@ -127,7 +128,7 @@ function loop(now){
 function applyStatus(){
   const ok = bpm >= S.low && bpm <= S.high;
   all('.js-status').forEach(s => {
-    s.innerHTML = ok ? '<i class="fa-solid fa-circle-check"></i> Normal Range' : '<i class="fa-solid fa-triangle-exclamation"></i> Out of Range';
+    s.innerHTML = ok ? '<i class="fa-solid fa-circle-check"></i> ' + T('Normal Range') : '<i class="fa-solid fa-triangle-exclamation"></i> ' + T('Out of Range');
     s.className = 'badge js-status ' + (ok ? 'ok' : 'warn');
   });
 }
@@ -142,7 +143,7 @@ function spoState(v){
 function applySpo(){
   const v = Math.round(spo2), st = spoState(v);
   all('.js-ring').forEach(r => { r.style.strokeDasharray = RING; r.style.strokeDashoffset = RING * (1 - Math.min(v, 100) / 100); r.dataset.s = st[0]; });
-  all('.js-spo-status').forEach(b => { b.className = 'badge js-spo-status ' + st[0]; b.innerHTML = '<i class="fa-solid fa-' + st[1] + '"></i> ' + st[2]; });
+  all('.js-spo-status').forEach(b => { b.className = 'badge js-spo-status ' + st[0]; b.innerHTML = '<i class="fa-solid fa-' + st[1] + '"></i> ' + T(st[2]); });
 }
 function drawSpoChart(cv, fs){
   if (!cv) return;
@@ -187,8 +188,8 @@ setInterval(tick, 1000);
 function renderHistory(){
   $('histBody').innerHTML = log.slice(-30).reverse().map(r => {
     const ok = r.bpm >= S.low && r.bpm <= S.high;
-    return '<tr><td>' + r.time + '</td><td><b>' + r.bpm + '</b></td><td>' + r.spo2 + '%</td><td>' + (ok && r.spo2 >= S.spoLow ? '<i class="fa-solid fa-circle-check"></i> Normal' : '<i class="fa-solid fa-triangle-exclamation"></i> Out of range') + '</td></tr>';
-  }).join('') || '<tr><td colspan="4">No readings yet.</td></tr>';
+    return '<tr><td>' + r.time + '</td><td><b>' + r.bpm + '</b></td><td>' + r.spo2 + '%</td><td>' + (ok && r.spo2 >= S.spoLow ? '<i class="fa-solid fa-circle-check"></i> ' + T('Normal') : '<i class="fa-solid fa-triangle-exclamation"></i> ' + T('Out of range')) + '</td></tr>';
+  }).join('') || '<tr><td colspan="4">' + T('No readings yet.') + '</td></tr>';
 }
 setInterval(() => {
   if (!running) return;
@@ -204,7 +205,7 @@ function setRunning(v){
   running = v;
   $('startBtn').classList.toggle('on', v);
   $('pauseBtn').classList.toggle('on', !v);
-  all('.js-live').forEach(b => { b.innerHTML = v ? '<i class="fa-solid fa-circle"></i> Live' : '<i class="fa-solid fa-pause"></i> Paused'; b.classList.toggle('off', !v); });
+  all('.js-live').forEach(b => { b.innerHTML = v ? '<i class="fa-solid fa-circle"></i> ' + T('Live') : '<i class="fa-solid fa-pause"></i> ' + T('Paused'); b.classList.toggle('off', !v); });
 }
 $('startBtn').onclick = () => setRunning(true);
 $('pauseBtn').onclick = () => setRunning(false);
@@ -219,7 +220,7 @@ const trend = {
 };
 function renderBars(el, labels, data){
   el.innerHTML = data.map((v, i) =>
-    '<div class="bar"><div class="fill"><i style="height:0" data-h="' + v + '"></i></div><span>' + labels[i] + '</span></div>').join('');
+    '<div class="bar"><div class="fill"><i style="height:0" data-h="' + v + '"></i></div><span>' + T(labels[i]) + '</span></div>').join('');
   requestAnimationFrame(() => el.querySelectorAll('i').forEach(d => d.style.height = d.dataset.h + '%'));
 }
 $('tabs').addEventListener('click', e => {
@@ -252,6 +253,7 @@ function systemPrompt(v){
   return [
     'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
     profileLine(),
+    'The app interface language is ' + (window.I18N && window.I18N.ar ? 'Arabic (Egyptian dialect)' : 'English') + '. Reply in the language the user writes in; if unsure, use the interface language.',
     'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).',
     '',
     'Rules:',
@@ -335,11 +337,11 @@ function historyStats(){
 }
 function renderFcStats(){
   const st = historyStats(), box = $('fcStats');
-  if (!st){ box.innerHTML = '<div><b>' + log.length + '</b><small>Readings saved (need at least 12)</small></div>'; return; }
-  box.innerHTML = '<div><b>' + st.readings + '</b><small>Readings analyzed</small></div>'
-    + '<div><b>' + st.heartRate.avg + '</b><small>Average BPM</small></div>'
-    + '<div><b>' + (st.bloodOxygen ? st.bloodOxygen.avg + '%' : '--') + '</b><small>Average SpO₂</small></div>'
-    + '<div><b>' + st.heartRate.percentOutsideNormalRange + '%</b><small>BPM outside range</small></div>';
+  if (!st){ box.innerHTML = '<div><b>' + log.length + '</b><small>' + T('Readings saved (need at least 12)') + '</small></div>'; return; }
+  box.innerHTML = '<div><b>' + st.readings + '</b><small>' + T('Readings analyzed') + '</small></div>'
+    + '<div><b>' + st.heartRate.avg + '</b><small>' + T('Average BPM') + '</small></div>'
+    + '<div><b>' + (st.bloodOxygen ? st.bloodOxygen.avg + '%' : '--') + '</b><small>' + T('Average SpO₂') + '</small></div>'
+    + '<div><b>' + st.heartRate.percentOutsideNormalRange + '%</b><small>' + T('BPM outside range') + '</small></div>';
 }
 const STR = {type: 'STRING'}, STRS = {type: 'ARRAY', items: {type: 'STRING'}};
 const FORECAST_SCHEMA = {
@@ -391,13 +393,13 @@ function renderForecast(d, lang){
   box.dir = /arabic/i.test(lang) ? 'rtl' : 'ltr';
   const lvl = String(d.riskLevel || 'low').toLowerCase();
   const cls = lvl === 'high' ? 'bad' : lvl === 'moderate' ? 'warn' : 'ok';
-  const head = el('div', 'card-head'); head.appendChild(el('h3', '', 'Your forecast'));
+  const head = el('div', 'card-head'); head.appendChild(el('h3', '', T('Your forecast')));
   head.appendChild(el('span', 'badge ' + cls, (d.riskLabel || lvl).toString()));
   box.appendChild(head);
   box.appendChild(el('p', 'fc-summary', d.summary || ''));
   const conds = Array.isArray(d.possibleConditions) ? d.possibleConditions : [];
   if (conds.length){
-    box.appendChild(el('h4', '', d.conditionsTitle || 'Possible concerns'));
+    box.appendChild(el('h4', '', d.conditionsTitle || T('Possible concerns')));
     const ul = el('ul', 'fc-list');
     conds.slice(0, 6).forEach(c => {
       const li = el('li'); const t = el('div', 'fc-cond');
@@ -408,21 +410,21 @@ function renderForecast(d, lang){
     });
     box.appendChild(ul);
   }
-  [['watchForTitle', 'What to watch', 'watchFor'], ['tipsTitle', 'What you can do', 'tips']].forEach(([tk, tdef, k]) => {
+  [['watchForTitle', T('What to watch'), 'watchFor'], ['tipsTitle', T('What you can do'), 'tips']].forEach(([tk, tdef, k]) => {
     const arr = Array.isArray(d[k]) ? d[k] : [];
     if (!arr.length) return;
     box.appendChild(el('h4', '', d[tk] || tdef));
     const ul = el('ul', 'fc-bullets'); arr.slice(0, 6).forEach(x => ul.appendChild(el('li', '', String(x)))); box.appendChild(ul);
   });
-  box.appendChild(el('p', 'fc-disclaimer', d.disclaimer || 'This is not a medical diagnosis. Please talk to a doctor about any concern.'));
+  box.appendChild(el('p', 'fc-disclaimer', d.disclaimer || T('This is not a medical diagnosis. Please talk to a doctor about any concern.')));
 }
 async function runForecast(){
   const msg = $('fcMsg'), btn = $('fcBtn');
   const st = historyStats();
-  if (!st){ msg.textContent = ' Keep monitoring for a little while - at least 12 saved readings are needed.'; return; }
-  if (!getKey()){ msg.innerHTML = ' Add your Gemini API key first: <a href="#settings">Open Settings</a>.'; return; }
+  if (!st){ msg.textContent = ' ' + T('Keep monitoring for a little while - at least 12 saved readings are needed.'); return; }
+  if (!getKey()){ msg.innerHTML = ' ' + T('Add your Gemini API key first:') + ' <a href="#settings">' + T('Open Settings') + '</a>.'; return; }
   const lang = $('fcLang').value, age = $('fcAge').value.trim(), notes = $('fcNotes').value.trim();
-  btn.disabled = true; msg.textContent = ' Analyzing your history...';
+  btn.disabled = true; msg.textContent = ' ' + T('Analyzing your history...');
   const prompt = [
     'You are a careful health-insights assistant inside PulseCare, a heart-rate and blood-oxygen (SpO2) monitoring app.',
     'Based ONLY on the user data below, estimate what health risks the person might face if these patterns continue, and which conditions are worth discussing with a doctor.',
@@ -440,7 +442,7 @@ async function runForecast(){
     const d = await geminiJSON(prompt);
     renderForecast(d, lang); msg.textContent = '';
     $('fcResult').scrollIntoView({behavior: 'smooth', block: 'start'});
-  } catch (err){ msg.textContent = ' Error: ' + err.message; }
+  } catch (err){ msg.textContent = ' ' + T('Error:') + ' ' + T(err.message); }
   btn.disabled = false;
 }
 $('fcBtn').onclick = runForecast;
@@ -455,7 +457,7 @@ function addMsg(role, text){
   $('log').appendChild(d); $('log').scrollTop = $('log').scrollHeight;
   return d;
 }
-addMsg('bot', "Hi! I'm your wellbeing assistant. Tell me how you're feeling.");
+addMsg('bot', T("Hi! I'm your wellbeing assistant. Tell me how you're feeling."));
 
 async function ask(text){
   if (waiting || !text) return;
@@ -481,7 +483,7 @@ async function ask(text){
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           signal: AbortSignal.timeout(45000),
-          body: JSON.stringify({messages: history, vitals, profile: {name: PC.user.name, age: PC.user.age, condition: PC.user.condition || ''}})
+          body: JSON.stringify({messages: history, vitals, profile: {name: PC.user.name, age: PC.user.age, condition: PC.user.condition || ''}, lang: (window.I18N && window.I18N.lang) || 'en'})
         });
         data = await r.json();
       } catch (e) { throw noKey(); }                       // no backend here and no key saved
@@ -492,9 +494,9 @@ async function ask(text){
   } catch (err) {
     console.error(err);
     history.pop();
-    reply = err.noKey ? null : 'Error: ' + (err.name === 'TimeoutError' ? 'The assistant took too long. Please try again.' : err.message);
+    reply = err.noKey ? null : T('Error:') + ' ' + T(err.name === 'TimeoutError' ? 'The assistant took too long. Please try again.' : err.message);
     if (err.noKey){
-      const html = 'To use the assistant, add your Gemini API key first. <a href="#settings">Open Settings</a> and paste it there (it is saved only in this browser).';
+      const html = T('To use the assistant, add your Gemini API key first.') + ' <a href="#settings">' + T('Open Settings') + '</a> ' + T('and paste it there (it is saved only in this browser).');
       pending.innerHTML = html; $('bubble').innerHTML = html; reply = null;
     }
   }
@@ -513,11 +515,12 @@ all('form.chatform').forEach(f => f.addEventListener('submit', e => {
 
 /* ===== Settings page ===== */
 function applySettings(){
-  $('heroName').textContent = S.name || 'User';
+  $('heroName').textContent = S.name || T('User');
   applyStatus();
 }
 $('setSpo').value = S.spoLow; $('setName').value = S.name; $('setLow').value = S.low; $('setHigh').value = S.high;
 $('chipName').textContent = PC.user.name;
+$('fcLang').value = (window.I18N && window.I18N.ar) ? 'Arabic (Egyptian dialect)' : 'English';
 $('fcAge').value = PC.user.age;
 $('setAge').value = PC.user.age; $('setCond').value = PC.user.condition || '';
 function saveProfile(){ PC.saveUsers(); if (PC.syncProfile) PC.syncProfile(); $('chipName').textContent = PC.user.name; $('fcAge').value = PC.user.age; }
@@ -526,8 +529,8 @@ $('setAge').onchange = e => { const a = Number(e.target.value); if (a >= 1 && a 
 $('setCond').onchange = e => { PC.user.condition = e.target.value.trim(); saveProfile(); };
 $('testKey').onclick = async () => {
   const k = getKey(), m = $('keyMsg');
-  if (!k){ m.textContent = 'Paste a key first.'; return; }
-  m.textContent = 'Testing...';
+  if (!k){ m.textContent = T('Paste a key first.'); return; }
+  m.textContent = T('Testing...');
   let last = '';
   for (const model of modelOrder()){
     try {
@@ -537,16 +540,16 @@ $('testKey').onclick = async () => {
         body: JSON.stringify({contents: [{role: 'user', parts: [{text: 'Say OK'}]}], generationConfig: {maxOutputTokens: 20}})
       });
       const d = await r.json().catch(() => ({}));
-      if (r.ok){ markModel(model); m.textContent = 'The key works (model: ' + model + ').'; return; }
+      if (r.ok){ markModel(model); m.textContent = T('The key works (model: ' + model + ').'); return; }
       last = ((d.error && d.error.message) || ('HTTP ' + r.status));
       if (r.status === 401 || r.status === 403 || /api key not valid|API_KEY_INVALID/i.test(last)) break;   // key problem: other models will not help
-    } catch (e){ last = 'Could not reach Google: ' + e.message; }
+    } catch (e){ last = T('Could not reach Google:') + ' ' + e.message; }
   }
-  m.textContent = 'Google says: ' + last + ' (key length ' + k.length + ')';
+  m.textContent = T('Google says:') + ' ' + last + ' (' + k.length + ')';
 };
 $('userChip').onclick = () => PC.logout();
 $('switchBtn').onclick = () => PC.logout();
-$('delBtn').onclick = () => { if (confirm('Delete this profile and all its saved readings from this browser?')) PC.removeUser(); };
+$('delBtn').onclick = () => { if (confirm(T('Delete this profile and all its saved readings from this browser?'))) PC.removeUser(); };
 $('setLow').onchange = e => { S.low = Number(e.target.value) || 60; save(); applySettings(); };
 $('setHigh').onchange = e => { S.high = Number(e.target.value) || 100; save(); applySettings(); };
 $('setSpo').onchange = e => { S.spoLow = Math.min(Math.max(Number(e.target.value) || 95, 80), 99); save(); applySpo(); };
@@ -555,7 +558,7 @@ $('setKey').value = getKey();
 $('setKey').onchange = e => {
   const v = cleanKey(e.target.value); e.target.value = v;
   try { v ? localStorage.setItem('pulsecare_key', v) : localStorage.removeItem('pulsecare_key'); } catch (err) {}
-  $('keyMsg').textContent = v ? 'Key saved in this browser only. Press Test key to check it.' : 'Key removed.';
+  $('keyMsg').textContent = T(v ? 'Key saved in this browser only. Press Test key to check it.' : 'Key removed.');
 };
 
 /* ===== Start ===== */

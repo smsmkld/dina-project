@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PulseCare | Smart Heart Monitor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="login" id="login" hidden>
   <div class="login-card">
+    <button class="lang-btn js-lang lg-lang" type="button"></button>
     <div class="logo"><i class="fa-solid fa-heart-pulse"></i></div>
     <h2>Welcome to PulseCare</h2>
     <p class="note" id="lgIntro">Create your profile to start. Your readings stay on this device.</p>
@@ -64,6 +65,7 @@
   <main class="main">
     <header class="topbar">
       <input type="search" placeholder="Search anything...">
+      <button class="lang-btn js-lang" type="button"></button>
       <button class="bell" aria-label="Notifications"><i class="fa-solid fa-bell"></i><i></i></button>
       <button class="user-chip" id="userChip" title="Switch user"><i class="fa-solid fa-user"></i> <span id="chipName"></span> <i class="fa-solid fa-right-from-bracket"></i></button>
     </header>
@@ -315,6 +317,7 @@
   </main>
 </div>
 <script src="config.js"></script>
+<script src="i18n.js"></script>
 <script src="login.js"></script>
 </body>
 </html>

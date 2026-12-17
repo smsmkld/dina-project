@@ -7,6 +7,7 @@
     set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
   const $ = id => document.getElementById(id);
+  const T = (window.I18N && window.I18N.t) || (x => x);
   const API = window.PULSECARE_AUTH || '';
   const remote = !!API;
   const users = LS.get('pulsecare_users', []);
@@ -65,7 +66,7 @@
   $('login').hidden = false;
   const err = $('lgErr'), btn = $('lgSubmit');
   const note = sessionStorage.getItem('pulsecare_msg');
-  if (note) { err.textContent = note; sessionStorage.removeItem('pulsecare_msg'); }
+  if (note) { err.textContent = T(note); sessionStorage.removeItem('pulsecare_msg'); }
   function enter(u) { localStorage.setItem('pulsecare_active', u.id); location.reload(); }
 
   const form = $('loginForm');
@@ -80,7 +81,7 @@
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'lg-user';
         const n = document.createElement('b'); n.textContent = u.name;
-        const a = document.createElement('small'); a.textContent = u.age + ' years' + (u.condition ? ' · ' + u.condition : '');
+        const a = document.createElement('small'); a.textContent = u.age + ' ' + T('years') + (u.condition ? ' · ' + u.condition : '');
         b.appendChild(n); b.appendChild(a);
         b.onclick = () => enter(u);
         box.appendChild(b);
@@ -89,8 +90,8 @@
     form.addEventListener('submit', e => {
       e.preventDefault();
       const name = $('lgName').value.trim(), age = Number($('lgAge').value), condition = $('lgCond').value.trim();
-      if (!name) { err.textContent = 'Please enter your name.'; return; }
-      if (!(age >= 1 && age <= 120)) { err.textContent = 'Please enter a valid age (1-120).'; return; }
+      if (!name) { err.textContent = T('Please enter your name.'); return; }
+      if (!(age >= 1 && age <= 120)) { err.textContent = T('Please enter a valid age (1-120).'); return; }
       const u = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, age, condition, created: Date.now()};
       if (!users.length) {   // first profile adopts any data saved before profiles existed
         ['pulsecare', 'pulsecare_log'].forEach(k => {
@@ -111,35 +112,35 @@
     mode = m; err.textContent = '';
     $('lgTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     show('.up', m === 'up');
-    btn.textContent = m === 'up' ? 'Create account' : 'Sign in';
-    $('lgIntro').textContent = m === 'up' ? 'Create an account to save your profile.' : 'Sign in with your username and password.';
+    btn.textContent = T(m === 'up' ? 'Create account' : 'Sign in');
+    $('lgIntro').textContent = T(m === 'up' ? 'Create an account to save your profile.' : 'Sign in with your username and password.');
     $('lgPass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
   }
   $('lgTabs').addEventListener('click', e => { if (e.target.dataset.m) setMode(e.target.dataset.m); });
   setMode('in');
-  if (note) err.textContent = note;          // e.g. "This account is blocked"
+  if (note) err.textContent = T(note);          // e.g. "This account is blocked"
 
   form.addEventListener('submit', async e => {
     e.preventDefault(); err.textContent = '';
     const username = $('lgUser').value.trim(), password = $('lgPass').value;
-    if (!username || !password) { err.textContent = 'Please enter your username and password.'; return; }
+    if (!username || !password) { err.textContent = T('Please enter your username and password.'); return; }
     const body = {action: mode === 'up' ? 'signup' : 'login', username, password};
     if (mode === 'up') {
       body.name = $('lgName').value.trim(); body.age = Number($('lgAge').value); body.condition = $('lgCond').value.trim();
-      if (!body.name) { err.textContent = 'Please enter your name.'; return; }
-      if (!(body.age >= 1 && body.age <= 120)) { err.textContent = 'Please enter a valid age (1-120).'; return; }
+      if (!body.name) { err.textContent = T('Please enter your name.'); return; }
+      if (!(body.age >= 1 && body.age <= 120)) { err.textContent = T('Please enter a valid age (1-120).'); return; }
     }
-    btn.disabled = true; form.classList.add('lg-wait'); const label = btn.textContent; btn.textContent = 'Please wait...';
+    btn.disabled = true; form.classList.add('lg-wait'); const label = btn.textContent; btn.textContent = T('Please wait...');
     try {
       const res = await call(body);
-      if (!res || !res.ok) { err.textContent = (res && res.message) || 'Something went wrong. Please try again.'; return; }
+      if (!res || !res.ok) { err.textContent = T((res && res.message) || 'Something went wrong. Please try again.'); return; }
       const p = res.profile;
       const old = users.find(u => u.id === p.id);
       const rec = {id: p.id, username: p.username, name: p.name, age: p.age, condition: p.condition || '', remote: true, token: res.token, created: Date.now()};
       if (old) Object.assign(old, rec); else users.push(rec);
       saveUsers(); enter(rec);
     } catch (x) {
-      err.textContent = 'Could not reach the server. Check your internet and try again.';
+      err.textContent = T('Could not reach the server. Check your internet and try again.');
     } finally {
       btn.disabled = false; form.classList.remove('lg-wait'); btn.textContent = label;
     }
