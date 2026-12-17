@@ -351,6 +351,7 @@ function systemPrompt(v){
   return [
     'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
     profileLine(),
+    (window.PCVoice && window.PCVoice.short()) ? 'The user is talking to you by voice and may be unable to type or read. Reply in 1 to 3 short, calm, spoken sentences. No lists, markdown, emojis or links.' : '',
     'The app interface language is ' + (window.I18N && window.I18N.ar ? 'Arabic (Egyptian dialect)' : 'English') + '. Reply in the language the user writes in; if unsure, use the interface language.',
     'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).',
     '',
@@ -558,7 +559,7 @@ function addMsg(role, text){
 addMsg('bot', T("Hi! I'm your wellbeing assistant. Tell me how you're feeling."));
 
 async function ask(text){
-  if (waiting || !text) return;
+  if (waiting || !text) return {ok: false, text: ''};
   waiting = true;
   all('.chatform input').forEach(i => i.disabled = true);
   addMsg('user', text);
@@ -566,7 +567,7 @@ async function ask(text){
   $('bubble').textContent = '...';
   history.push({role: 'user', content: text});
   const avg = Math.round(readings.reduce((a, b) => a + b) / readings.length);
-  let reply;
+  let reply, ok = false, noKeyErr = false;
   const vitals = {spo2: Math.round(spo2), bpm, avg, max: Math.max(95, ...readings), min: Math.min(58, ...readings), minutes: Math.floor(seconds / 60)};
   try {
     if (getKey()) {
@@ -581,7 +582,7 @@ async function ask(text){
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           signal: AbortSignal.timeout(45000),
-          body: JSON.stringify({messages: history, vitals, profile: {name: PC.user.name, age: PC.user.age, condition: PC.user.condition || ''}, lang: (window.I18N && window.I18N.lang) || 'en'})
+          body: JSON.stringify({messages: history, vitals, profile: {name: PC.user.name, age: PC.user.age, condition: PC.user.condition || ''}, lang: (window.I18N && window.I18N.lang) || 'en', voice: !!(window.PCVoice && window.PCVoice.short())})
         });
         data = await r.json();
       } catch (e) { throw noKey(); }                       // no backend here and no key saved
@@ -589,10 +590,12 @@ async function ask(text){
       reply = data.reply;
     }
     history.push({role: 'assistant', content: reply});
+    ok = true;
   } catch (err) {
     console.error(err);
     history.pop();
     reply = err.noKey ? null : T('Error:') + ' ' + T(err.name === 'TimeoutError' ? 'The assistant took too long. Please try again.' : err.message);
+    noKeyErr = !!err.noKey;
     if (err.noKey){
       const html = T('To use the assistant, add your Gemini API key first.') + ' <a href="#settings">' + T('Open Settings') + '</a> ' + T('and paste it there (it is saved only in this browser).');
       pending.innerHTML = html; $('bubble').innerHTML = html; reply = null;
@@ -602,6 +605,8 @@ async function ask(text){
   $('log').scrollTop = $('log').scrollHeight;
   waiting = false;
   all('.chatform input').forEach(i => { i.disabled = false; });
+  if (ok && window.PCVoice) window.PCVoice.afterReply(reply);
+  return {ok: ok, text: ok ? reply : (reply || ''), noKey: noKeyErr};
 }
 all('.chips').forEach(c => c.addEventListener('click', e => { if (e.target.dataset.m) ask(e.target.dataset.m); }));
 all('form.chatform').forEach(f => f.addEventListener('submit', e => {
@@ -667,3 +672,6 @@ setGauge(bpm);
 applySpo();
 route();
 requestAnimationFrame(loop);
+
+/* ===== Voice (dictation + voice call) lives in voice.js; it is optional and loads after the app ===== */
+(function(){ const v = document.createElement('script'); v.src = 'voice.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(v); })();

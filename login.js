@@ -23,7 +23,7 @@
 
   let syncTimer = 0;
   window.PC = {
-    user, users, saveUsers, remote,
+    user, users, saveUsers, remote, ver: (document.currentScript && (document.currentScript.src.match(/\?v=\w+/) || [''])[0]) || '',
     ns: user ? ':' + user.id : '',
     logout() {
       if (user && user.remote) { user.token = ''; saveUsers(); }

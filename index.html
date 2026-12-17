@@ -260,7 +260,11 @@
     <!-- ================= AI ASSISTANT ================= -->
     <div class="view" id="v-ai" hidden>
       <section class="card ai">
-        <h3><i class="fa-solid fa-face-smile"></i> AI Wellbeing Assistant</h3>
+        <div class="card-head">
+          <h3><i class="fa-solid fa-face-smile"></i> AI Wellbeing Assistant</h3>
+          <button class="btn call-start" id="callBtn" type="button" hidden><i class="fa-solid fa-phone"></i> <span>Voice call</span></button>
+        </div>
+        <p class="call-hint" id="callHint" hidden></p>
         <div class="log" id="log"></div>
         <div class="chips">
           <button data-m="I feel anxious">I feel anxious</button>
@@ -325,6 +329,19 @@
     </div>
   </main>
 </div>
+<div class="call" id="callOverlay" data-state="listening" hidden role="dialog" aria-modal="true" aria-label="Voice call">
+  <div class="call-body">
+    <div class="call-orb" id="callOrb" title="Tap the orb to skip the reply."><span></span><span></span><span></span><i class="fa-solid fa-microphone"></i></div>
+    <div class="call-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="call-state" id="callState">Listening...</p>
+    <p class="call-text" id="callText" dir="auto"></p>
+  </div>
+  <div class="call-actions">
+    <button type="button" class="call-round" id="callMute"><i class="fa-solid fa-microphone"></i><span>Mute</span></button>
+    <button type="button" class="call-round end" id="callEnd"><i class="fa-solid fa-phone-slash"></i><span>End call</span></button>
+  </div>
+</div>
+
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 <script src="login.js"></script>

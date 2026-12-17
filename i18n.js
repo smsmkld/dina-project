@@ -109,6 +109,18 @@
     'Too many requests or the free quota is used up. Wait a minute and try again.': 'طلبات كثيرة أو انتهت الحصة المجانية. انتظر دقيقة وحاول مرة أخرى.',
     'The assistant took too long. Please try again.': 'استغرق المساعد وقتًا طويلًا. حاول مرة أخرى.',
     'Request failed': 'فشل الطلب', 'Empty reply': 'رد فارغ',
+    /* voice */
+    'Voice call': 'مكالمة صوتية', 'Listening...': 'أستمع إليك...', 'Thinking...': 'أفكر...', 'Speaking...': 'أتحدث...',
+    'Muted': 'الميكروفون مكتوم', 'Mute': 'كتم', 'Unmute': 'إلغاء الكتم', 'End call': 'إنهاء المكالمة',
+    'Speak': 'تحدّث بدل الكتابة', 'Stop': 'إيقاف', 'Read replies aloud': 'قراءة الردود بصوت عالٍ',
+    'Tap the orb to skip the reply.': 'اضغط على الدائرة لتخطي الرد.',
+    'Voice is not supported in this browser. Use Chrome, Edge or Safari.': 'الصوت غير مدعوم في هذا المتصفح. استخدم Chrome أو Edge أو Safari.',
+    'Microphone access was blocked. Allow the microphone for this site and try again.': 'تم حظر الميكروفون. اسمح للموقع باستخدام الميكروفون وحاول مرة أخرى.',
+    'The voice service is not available. Check your internet and try again.': 'خدمة الصوت غير متاحة. تأكد من الإنترنت وحاول مرة أخرى.',
+    'Call ended because no speech was heard.': 'انتهت المكالمة لأنه لم يُسمع أي كلام.',
+    'No voice for this language was found on this device, so replies will be text only.': 'لم يتم العثور على صوت لهذه اللغة في جهازك، لذلك ستظهر الردود كتابةً فقط.',
+    'Something went wrong. Please try again.': 'حدث خطأ ما. حاول مرة أخرى.',
+    'Add your Gemini API key first.': 'أضف مفتاح Gemini أولًا.',
     /* notifications */
     'Mark all as read': 'تعليم الكل كمقروء', 'Clear all': 'مسح الكل', 'No notifications yet': 'لا توجد إشعارات بعد',
     'Just now': 'الآن', '{n} min ago': 'منذ {n} د',
