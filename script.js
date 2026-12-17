@@ -86,7 +86,7 @@ function setSound(v){
 all('.js-sound').forEach(b => b.onclick = () => setSound(!sound));
 
 /* ===== Router: sidebar links switch pages ===== */
-const views = ['dashboard', 'live', 'spo2', 'daily', 'ai', 'forecast', 'history', 'device', 'settings'];
+const views = ['dashboard', 'live', 'spo2', 'daily', 'ai', 'forecast', 'history', 'settings'];
 let current = 'dashboard';
 function route(){
   const h = location.hash.slice(1);
@@ -205,7 +205,6 @@ function setRunning(v){
   $('startBtn').classList.toggle('on', v);
   $('pauseBtn').classList.toggle('on', !v);
   all('.js-live').forEach(b => { b.innerHTML = v ? '<i class="fa-solid fa-circle"></i> Live' : '<i class="fa-solid fa-pause"></i> Paused'; b.classList.toggle('off', !v); });
-  all('.js-sensor').forEach(s => s.innerHTML = v ? '<i class="fa-solid fa-circle-check"></i> Active' : '<i class="fa-regular fa-circle"></i> Idle');
 }
 $('startBtn').onclick = () => setRunning(true);
 $('pauseBtn').onclick = () => setRunning(false);

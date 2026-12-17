@@ -55,7 +55,6 @@
       <a data-view="ai" href="#ai"><i class="fa-solid fa-robot"></i> AI Assistant</a>
       <a data-view="forecast" href="#forecast"><i class="fa-solid fa-wand-magic-sparkles"></i> Health Forecast</a>
       <a data-view="history" href="#history"><i class="fa-solid fa-clock-rotate-left"></i> History</a>
-      <a data-view="device" href="#device"><i class="fa-solid fa-microchip"></i> Device Status</a>
       <a data-view="settings" href="#settings"><i class="fa-solid fa-gear"></i> Settings</a>
     </nav>
     <p class="tagline">Your Heart...<br>Our Care <i class="fa-solid fa-heart"></i></p>
@@ -123,24 +122,14 @@
             </div>
           </section>
 
-          <div class="row2">
-            <section class="card">
+          <section class="card">
               <h3><i class="fa-solid fa-bolt"></i> Quick Actions</h3>
               <div class="actions">
                 <button id="startBtn"><i class="fa-solid fa-play"></i><span>Start Monitoring</span></button>
                 <button id="pauseBtn"><i class="fa-solid fa-pause"></i><span>Pause</span></button>
                 <button id="histBtn"><i class="fa-solid fa-chart-column"></i><span>View History</span></button>
               </div>
-            </section>
-            <section class="card">
-              <div class="card-head"><h3><i class="fa-solid fa-microchip"></i> Device Status</h3><a class="more" href="#device">›</a></div>
-              <ul class="status">
-                <li>Connection Status <span class="badge ok">● Connected</span></li>
-                <li>Sensor Status <span class="ok-text js-sensor"><i class="fa-solid fa-circle-check"></i> Active</span></li>
-                <li>Battery Level <span><i class="fa-solid fa-battery-three-quarters"></i> <b>85%</b></span></li>
-              </ul>
-            </section>
-          </div>
+          </section>
 
           <section class="card">
             <div class="card-head">
@@ -303,21 +292,6 @@
             <tbody id="histBody"></tbody>
           </table>
         </div>
-      </section>
-    </div>
-
-    <!-- ================= DEVICE STATUS ================= -->
-    <div class="view" id="v-device" hidden>
-      <section class="card">
-        <h3><i class="fa-solid fa-microchip"></i> Device Status</h3>
-        <ul class="status big">
-          <li>Device <b>ESP32</b></li>
-          <li>Connection Status <span class="badge ok">● Connected</span></li>
-          <li>Sensor Status <span class="ok-text js-sensor"><i class="fa-solid fa-circle-check"></i> Active</span></li>
-          <li>Battery Level <span><i class="fa-solid fa-battery-three-quarters"></i> <b>85%</b></span></li>
-          <li>Signal Strength <span><i class="fa-solid fa-signal"></i> <b>Strong</b></span></li>
-          <li>Last Sync <b data-k="sync">10:24 AM</b></li>
-        </ul>
       </section>
     </div>
 
