@@ -163,6 +163,87 @@ function drawSpoChart(cv, fs){
 }
 function drawSpo(){ drawSpoChart($('spoChart'), 13); drawSpoChart($('spoChart2'), 17); }
 
+/* ===== Notifications (bell) ===== */
+const NOTES_KEY = 'pulsecare_notes' + PC.ns;
+let notes = [];
+try { notes = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); } catch (e) {}
+function saveNotes(){ try { localStorage.setItem(NOTES_KEY, JSON.stringify(notes.slice(0, 50))); } catch (e) {} }
+const NOTE_TEXT = {   // kind -> [icon, level, title, text with {placeholders}]
+  welcome:  ['fa-heart-pulse', 'ok',   'Welcome to PulseCare', "Monitoring is on. We'll alert you here if a reading goes out of range."],
+  bpm_high: ['fa-heart-circle-exclamation', 'warn', 'High heart rate', 'Your heart rate reached {v} BPM, above your normal range ({low}-{high}). Sit down and breathe slowly.'],
+  bpm_low:  ['fa-heart-circle-exclamation', 'warn', 'Low heart rate', 'Your heart rate dropped to {v} BPM, below your normal range ({low}-{high}).'],
+  bpm_ok:   ['fa-heart-circle-check', 'ok', 'Heart rate back to normal', 'Your heart rate is {v} BPM again.'],
+  spo2_low: ['fa-lungs', 'warn', 'Blood oxygen is low', 'Your SpO₂ is {v}%, below {min}%. Rest, breathe deeply, and recheck in a few minutes.'],
+  spo2_bad: ['fa-lungs', 'bad',  'Blood oxygen is very low', 'Your SpO₂ is {v}%. If you feel short of breath or dizzy, seek medical care now.'],
+  spo2_ok:  ['fa-lungs', 'ok',   'Blood oxygen back to normal', 'Your SpO₂ is {v}% again.']
+};
+const lastNote = {};
+function notify(kind, vars){
+  const now = Date.now();
+  if (kind !== 'welcome' && lastNote[kind] && now - lastNote[kind] < 120000) return;   // do not repeat the same alert too often
+  lastNote[kind] = now;
+  notes.unshift({id: now + Math.random().toString(36).slice(2, 5), ts: now, kind, vars: vars || {}, read: false});
+  notes = notes.slice(0, 50); saveNotes(); renderNotes();
+}
+function fmtVars(str, vars){ return str.replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? vars[k] : m); }
+function noteTime(ts){
+  const m = Math.floor((Date.now() - ts) / 60000);
+  if (m < 1) return T('Just now');
+  if (m < 60) return fmtVars(T('{n} min ago'), {n: m});
+  return new Date(ts).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+}
+function renderNotes(){
+  const unread = notes.filter(n => !n.read).length;
+  $('bellBtn').classList.toggle('has-unread', unread > 0);
+  const list = $('npList');
+  if (!notes.length){ list.innerHTML = '<p class="np-empty"><i class="fa-regular fa-bell-slash"></i> ' + T('No notifications yet') + '</p>'; return; }
+  list.innerHTML = '';
+  notes.forEach(n => {
+    const d = NOTE_TEXT[n.kind]; if (!d) return;
+    const row = document.createElement('div');
+    row.className = 'np-item ' + d[1] + (n.read ? '' : ' unread');
+    row.innerHTML = '<span class="np-ico"><i class="fa-solid ' + d[0] + '"></i></span><div class="np-body"><b></b><p></p><small></small></div>';
+    row.querySelector('b').textContent = T(d[2]);
+    row.querySelector('p').textContent = fmtVars(T(d[3]), n.vars);
+    row.querySelector('small').textContent = noteTime(n.ts);
+    list.appendChild(row);
+  });
+}
+function placeNotes(){
+  const p = $('notifPanel'), r = $('bellBtn').getBoundingClientRect();
+  const w = Math.min(360, innerWidth - 24);
+  p.style.width = w + 'px'; p.style.top = (r.bottom + 10) + 'px';
+  const rtl = document.documentElement.dir === 'rtl';
+  const left = rtl ? Math.max(12, Math.min(r.left, innerWidth - w - 12)) : Math.max(12, Math.min(r.right - w, innerWidth - w - 12));
+  p.style.left = left + 'px';
+}
+function openNotes(open){
+  const p = $('notifPanel');
+  p.hidden = !open; $('bellBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open){ renderNotes(); placeNotes(); }
+}
+$('bellBtn').onclick = e => { e.stopPropagation(); openNotes($('notifPanel').hidden); };
+$('npRead').onclick = () => { notes.forEach(n => { n.read = true; }); saveNotes(); renderNotes(); };
+$('npClear').onclick = () => { notes = []; saveNotes(); renderNotes(); };
+document.addEventListener('click', e => { if (!$('notifPanel').hidden && !$('notifPanel').contains(e.target)) openNotes(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') openNotes(false); });
+window.addEventListener('resize', () => { if (!$('notifPanel').hidden) placeNotes(); });
+window.addEventListener('scroll', () => openNotes(false), {passive: true});
+setInterval(() => { if (!$('notifPanel').hidden) renderNotes(); }, 30000);   // keep "x min ago" fresh
+
+let lastB = 'ok', lastS = 'ok';
+function checkAlerts(){
+  const v = Math.round(spo2);
+  const b = bpm < S.low ? 'low' : bpm > S.high ? 'high' : 'ok';
+  const o = v >= S.spoLow ? 'ok' : v >= 90 ? 'low' : 'bad';
+  if (b !== lastB){ lastB = b; notify('bpm_' + b, {v: bpm, low: S.low, high: S.high}); }
+  if (o !== lastS){ lastS = o; notify('spo2_' + o, {v, min: S.spoLow}); }
+}
+try {
+  if (!localStorage.getItem('pulsecare_notes_init' + PC.ns)){ localStorage.setItem('pulsecare_notes_init' + PC.ns, '1'); notify('welcome'); }
+} catch (e) {}
+renderNotes();
+
 /* ===== Every second: new reading ===== */
 function tick(){
   if (!running) return;
@@ -179,7 +260,7 @@ function tick(){
   setAll('spoAvg', Math.round(spoReadings.reduce((a, b) => a + b) / spoReadings.length));
   setAll('spoMax', Math.round(Math.max(...spoReadings)));
   setAll('spoMin', Math.round(Math.min(...spoReadings)));
-  applySpo(); drawSpo();
+  applySpo(); drawSpo(); checkAlerts();
   setAll('sync', new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
 }
 setInterval(tick, 1000);

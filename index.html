@@ -66,7 +66,16 @@
     <header class="topbar">
       <input type="search" placeholder="Search anything...">
       <button class="lang-btn js-lang" type="button"></button>
-      <button class="bell" aria-label="Notifications"><i class="fa-solid fa-bell"></i><i></i></button>
+      <div class="notif-wrap">
+        <button class="bell" id="bellBtn" aria-label="Notifications" aria-expanded="false"><i class="fa-solid fa-bell"></i><i></i></button>
+        <div class="notif-panel" id="notifPanel" hidden>
+          <div class="np-head">
+            <b>Notifications</b>
+            <span><button type="button" class="np-link" id="npRead">Mark all as read</button><button type="button" class="np-link" id="npClear">Clear all</button></span>
+          </div>
+          <div class="np-list" id="npList"></div>
+        </div>
+      </div>
       <button class="user-chip" id="userChip" title="Switch user"><i class="fa-solid fa-user"></i> <span id="chipName"></span> <i class="fa-solid fa-right-from-bracket"></i></button>
     </header>
 
