@@ -109,9 +109,6 @@
     'Too many requests or the free quota is used up. Wait a minute and try again.': 'طلبات كثيرة أو انتهت الحصة المجانية. انتظر دقيقة وحاول مرة أخرى.',
     'The assistant took too long. Please try again.': 'استغرق المساعد وقتًا طويلًا. حاول مرة أخرى.',
     'Request failed': 'فشل الطلب', 'Empty reply': 'رد فارغ',
-    /* device */
-    'Demo data': 'بيانات تجريبية', 'Device connected': 'الجهاز متصل', 'Waiting for the device': 'في انتظار الجهاز',
-    'SpO₂ below 95%': 'أكسجين أقل من 95%',
     /* voice */
     'Voice call': 'مكالمة صوتية', 'Listening...': 'أستمع إليك...', 'Thinking...': 'أفكر...', 'Speaking...': 'أتحدث...',
     'Muted': 'الميكروفون مكتوم', 'Mute': 'كتم', 'Unmute': 'إلغاء الكتم', 'End call': 'إنهاء المكالمة',
@@ -186,12 +183,6 @@
     try { localStorage.setItem('pulsecare_lang', l); } catch (e) {}
     location.reload();
   }
-
-  /* which sections this site shows: 'both', 'heart' (Pulse Sensor project) or 'oxygen' (MAX30102 project); config.js or ?mode= */
-  let mode = 'both';
-  try { const q = new URLSearchParams(location.search).get('mode'); const m = q || window.PULSECARE_MODE; if (m === 'heart' || m === 'oxygen') mode = m; } catch (e) {}
-  document.documentElement.dataset.mode = mode;
-  window.PC_MODE = mode;
 
   document.documentElement.lang = lang;
   document.documentElement.dir = ar ? 'rtl' : 'ltr';
