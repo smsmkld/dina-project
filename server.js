@@ -16,13 +16,13 @@ let best = null;                                              // remembers the l
 const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/script.js': 'script.js', '/login.js': 'login.js', '/i18n.js': 'i18n.js', '/voice.js': 'voice.js', '/config.js': 'config.js' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
-function buildSystem(v, p, lang, voice) {
+function buildSystem(v, p, lang, voice, mode) {
   return [
     'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
     p ? 'User profile: name ' + p.name + ', age ' + p.age + ', chronic condition: ' + (p.condition || 'none reported') + '. Take the age and condition into account.' : '',
     lang === 'ar' ? 'The app interface language is Arabic (Egyptian dialect). Reply in the language the user writes in; if unsure, use Arabic.' : '',
     voice ? 'VOICE MODE: the user is talking to you by voice and may be unable to type or read. Your answer will be read aloud by a text-to-speech voice. Reply in the same language the user just spoke. If the user spoke Arabic, answer in natural, friendly Egyptian colloquial Arabic (عامية مصرية) with simple everyday words, and write EVERY word with full Arabic diacritics (tashkeel: fatha, damma, kasra, sukun, shadda, tanwin) so the voice pronounces it correctly. If the user spoke English, answer in simple natural English. Keep it to 1 to 3 short, calm sentences. No lists, markdown, emojis, links or numbers written as symbols.' : '',
-    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).',
+    'Live readings right now: ' + (mode !== 'oxygen' ? 'heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. ' : '') + (mode !== 'heart' ? 'Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).' : '') + (mode === 'heart' || mode === 'oxygen' ? ' This monitor tracks only ' + (mode === 'heart' ? 'heart rate' : 'blood oxygen') + '; do not mention the other one.' : ''),
     '',
     'Rules:',
     '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 6 sentences).',
@@ -102,7 +102,7 @@ async function chat(req, res) {
     const payloadFor = function (model) {
       const cfg = { maxOutputTokens: 1000 };
       if (model.indexOf('gemini-2.5') === 0) cfg.thinkingConfig = { thinkingBudget: 0 };
-      return JSON.stringify({ systemInstruction: { parts: [{ text: buildSystem(v, pr, body.lang === 'ar' ? 'ar' : 'en', !!body.voice) }] }, contents: contents, generationConfig: cfg });
+      return JSON.stringify({ systemInstruction: { parts: [{ text: buildSystem(v, pr, body.lang === 'ar' ? 'ar' : 'en', !!body.voice, body.mode === 'heart' || body.mode === 'oxygen' ? body.mode : 'both') }] }, contents: contents, generationConfig: cfg });
     };
 
     try {

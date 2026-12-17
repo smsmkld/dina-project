@@ -1,5 +1,7 @@
 /* ===== Helpers ===== */
 const T = (window.I18N && window.I18N.t) || (x => x);
+const MODE = window.PC_MODE || 'both';            // 'both' | 'heart' | 'oxygen'
+const HAS_HR = MODE !== 'oxygen', HAS_SPO = MODE !== 'heart';
 const $ = id => document.getElementById(id);
 const all = sel => document.querySelectorAll(sel);
 const setAll = (k, v) => all('[data-k="' + k + '"]').forEach(e => e.textContent = v);
@@ -107,7 +109,8 @@ const views = ['dashboard', 'live', 'spo2', 'daily', 'ai', 'forecast', 'history'
 let current = 'dashboard';
 function route(){
   const h = location.hash.slice(1);
-  current = views.includes(h) ? h : 'dashboard';
+  const blocked = MODE === 'heart' ? ['spo2'] : MODE === 'oxygen' ? ['live', 'daily'] : [];
+  current = views.includes(h) && !blocked.includes(h) ? h : 'dashboard';
   views.forEach(n => $('v-' + n).hidden = n !== current);
   all('.nav a').forEach(a => a.classList.toggle('active', a.dataset.view === current));
   if (current === 'history') renderHistory();
@@ -126,9 +129,10 @@ function loop(now){
     const dt = (now - last) / 1000;
     phase += dt * bpm / 60;
     const t = phase % 1;
-    wave.push(beatShape(t) + (Math.random() - .5) * 1.5);
+    const flat = devState === 'waiting';                       // no device signal: flat line, no beat
+    wave.push(flat ? 62 : beatShape(t) + (Math.random() - .5) * 1.5);
     wave.shift();
-    if (t > 0.22 && !beatFired){
+    if (!flat && t > 0.22 && !beatFired){
       beatFired = true; lubDub();
       all('.js-heart').forEach(h => { h.classList.add('beat'); setTimeout(() => h.classList.remove('beat'), 350); });
     }
@@ -253,8 +257,8 @@ function checkAlerts(){
   const v = Math.round(spo2);
   const b = bpm < S.low ? 'low' : bpm > S.high ? 'high' : 'ok';
   const o = v >= S.spoLow ? 'ok' : v >= 90 ? 'low' : 'bad';
-  if (b !== lastB){ lastB = b; notify('bpm_' + b, {v: bpm, low: S.low, high: S.high}); }
-  if (o !== lastS){ lastS = o; notify('spo2_' + o, {v, min: S.spoLow}); }
+  if (HAS_HR && b !== lastB){ lastB = b; notify('bpm_' + b, {v: bpm, low: S.low, high: S.high}); }
+  if (HAS_SPO && o !== lastS){ lastS = o; notify('spo2_' + o, {v, min: S.spoLow}); }
 }
 try {
   if (!localStorage.getItem('pulsecare_notes_init' + PC.ns)){ localStorage.setItem('pulsecare_notes_init' + PC.ns, '1'); notify('welcome'); }
@@ -262,36 +266,78 @@ try {
 renderNotes();
 
 /* ===== Every second: new reading ===== */
+/* ===== Where the numbers come from: demo (simulated), usb (Arduino) or cloud (ESP8266 through the Google Sheet) ===== */
+const live = {src: 'demo', bpm: null, spo2: null, ts: 0};
+let devState = 'demo';                                   // 'demo' | 'live' | 'waiting'
+function setDev(state){
+  devState = state;
+  const chip = $('devChip'); if (!chip) return;
+  chip.dataset.state = state;
+  const txt = T(state === 'live' ? 'Device connected' : state === 'waiting' ? 'Waiting for the device' : 'Demo data');
+  $('devChipText').textContent = txt;
+  if ($('espText')){ $('espText').textContent = txt; $('espBox').dataset.state = state; }
+}
+/* device.js calls feed() with every real reading: feed({bpm: 72}), feed({spo2: 97}) or both */
+function feed(v){
+  if ('bpm' in v) live.bpm = v.bpm > 0 ? v.bpm : null;          // 0 = no finger / no signal
+  if ('spo2' in v) live.spo2 = v.spo2 > 0 ? v.spo2 : null;
+  live.ts = Date.now();
+}
+function setSource(src){ live.src = src; live.bpm = live.spo2 = null; live.ts = 0; setDev(src === 'demo' ? 'demo' : 'waiting'); }
+
+function nextReading(){                                   // false = nothing new to show
+  if (live.src === 'demo'){
+    if (HAS_HR) bpm = Math.round(Math.min(Math.max(bpm + (Math.random() - .5) * 4, 58), 95));
+    if (HAS_SPO) spo2 = Math.min(Math.max(spo2 + (Math.random() - .5) * 0.9, 94.2), 99.6);
+    setDev('demo'); return true;
+  }
+  const fresh = Date.now() - live.ts < 15000 && (!HAS_HR || live.bpm != null) && (!HAS_SPO || live.spo2 != null);
+  if (!fresh){ setDev('waiting'); return false; }
+  if (HAS_HR) bpm = Math.round(live.bpm);
+  if (HAS_SPO) spo2 = live.spo2;
+  setDev('live'); return true;
+}
+function showWaiting(){
+  if (HAS_HR) setAll('bpm', '--');
+  if (HAS_SPO) setAll('spo2', '--');
+}
+
 function tick(){
   if (!running) return;
-  bpm = Math.round(Math.min(Math.max(bpm + (Math.random() - .5) * 4, 58), 95));
-  readings.push(bpm); seconds++;
-  setAll('bpm', bpm); setGauge(bpm); applyStatus();
-  setAll('avg', Math.round(readings.reduce((a, b) => a + b) / readings.length));
-  setAll('max', Math.max(95, ...readings));
-  setAll('min', Math.min(58, ...readings));
-  setAll('mins', Math.floor(seconds / 60));
-  spo2 = Math.min(Math.max(spo2 + (Math.random() - .5) * 0.9, 94.2), 99.6);
-  spoSeries.push(spo2); spoSeries.shift(); spoReadings.push(spo2);
-  setAll('spo2', Math.round(spo2));
-  setAll('spoAvg', Math.round(spoReadings.reduce((a, b) => a + b) / spoReadings.length));
-  setAll('spoMax', Math.round(Math.max(...spoReadings)));
-  setAll('spoMin', Math.round(Math.min(...spoReadings)));
-  applySpo(); drawSpo(); checkAlerts();
+  if (!nextReading()){ showWaiting(); return; }
+  seconds++;
+  if (HAS_HR){
+    readings.push(bpm);
+    setAll('bpm', bpm); setGauge(bpm); applyStatus();
+    setAll('avg', Math.round(readings.reduce((a, b) => a + b) / readings.length));
+    setAll('max', Math.max(95, ...readings));
+    setAll('min', Math.min(58, ...readings));
+    setAll('mins', Math.floor(seconds / 60));
+  }
+  if (HAS_SPO){
+    spoSeries.push(spo2); spoSeries.shift(); spoReadings.push(spo2);
+    setAll('spo2', Math.round(spo2));
+    setAll('spoAvg', Math.round(spoReadings.reduce((a, b) => a + b) / spoReadings.length));
+    setAll('spoMax', Math.round(Math.max(...spoReadings)));
+    setAll('spoMin', Math.round(Math.min(...spoReadings)));
+    applySpo(); drawSpo();
+  }
+  checkAlerts();
   setAll('sync', new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
 }
 setInterval(tick, 1000);
 
 /* ===== History: one row every 5 seconds ===== */
 function renderHistory(){
+  const cols = 2 + (HAS_HR ? 1 : 0) + (HAS_SPO ? 1 : 0);
   $('histBody').innerHTML = log.slice(-30).reverse().map(r => {
-    const ok = r.bpm >= S.low && r.bpm <= S.high;
-    return '<tr><td>' + r.time + '</td><td><b>' + r.bpm + '</b></td><td>' + r.spo2 + '%</td><td>' + (ok && r.spo2 >= S.spoLow ? '<i class="fa-solid fa-circle-check"></i> ' + T('Normal') : '<i class="fa-solid fa-triangle-exclamation"></i> ' + T('Out of range')) + '</td></tr>';
-  }).join('') || '<tr><td colspan="4">' + T('No readings yet.') + '</td></tr>';
+    const okH = !HAS_HR || (r.bpm >= S.low && r.bpm <= S.high), okS = !HAS_SPO || (r.spo2 >= S.spoLow);
+    return '<tr><td>' + r.time + '</td>' + (HAS_HR ? '<td><b>' + r.bpm + '</b></td>' : '') + (HAS_SPO ? '<td>' + r.spo2 + '%</td>' : '') + '<td>' + (okH && okS ? '<i class="fa-solid fa-circle-check"></i> ' + T('Normal') : '<i class="fa-solid fa-triangle-exclamation"></i> ' + T('Out of range')) + '</td></tr>';
+  }).join('') || '<tr><td colspan="' + cols + '">' + T('No readings yet.') + '</td></tr>';
 }
 setInterval(() => {
-  if (!running) return;
-  log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2)});
+  if (!running || devState === 'waiting') return;
+  log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm: HAS_HR ? bpm : null, spo2: HAS_SPO ? Math.round(spo2) : null});
   if (log.length > 2000) log.splice(0, log.length - 2000);
   try { localStorage.setItem('pulsecare_log' + PC.ns, JSON.stringify(log)); } catch (e) {}
   if (current === 'history') renderHistory();
@@ -347,13 +393,19 @@ function profileLine(){
   const u = PC.user;
   return 'User profile: name ' + u.name + ', age ' + u.age + ', chronic condition: ' + (u.condition || 'none reported') + '. Take the age and condition into account (for example, normal ranges and cautions differ with age or conditions such as diabetes, hypertension, asthma or heart disease).';
 }
+function liveLine(v){
+  const parts = [];
+  if (HAS_HR) parts.push('heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM.');
+  if (HAS_SPO) parts.push('Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).');
+  return 'Live readings right now: ' + parts.join(' ') + (MODE !== 'both' ? ' This monitor tracks only ' + (HAS_HR ? 'heart rate' : 'blood oxygen') + '; do not mention the other one.' : '');
+}
 function systemPrompt(v){
   return [
     'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
     profileLine(),
     (window.PCVoice && window.PCVoice.short()) ? 'VOICE MODE: the user is talking to you by voice and may be unable to type or read. Your answer will be read aloud by a text-to-speech voice. Reply in the same language the user just spoke. If the user spoke Arabic, answer in natural, friendly Egyptian colloquial Arabic (عامية مصرية) with simple everyday words, and write EVERY word with full Arabic diacritics (tashkeel: fatha, damma, kasra, sukun, shadda, tanwin) so the voice pronounces it correctly. If the user spoke English, answer in simple natural English. Keep it to 1 to 3 short, calm sentences. No lists, markdown, emojis, links or numbers written as symbols.' : '',
     'The app interface language is ' + (window.I18N && window.I18N.ar ? 'Arabic (Egyptian dialect)' : 'English') + '. Reply in the language the user writes in; if unsure, use the interface language.',
-    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).',
+    liveLine(v),
     '',
     'Rules:',
     '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 4 short sentences).',
@@ -429,18 +481,19 @@ function historyStats(){
   const iso = t => t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : null;
   return {
     readings: rows.length, from: iso(rows[0].ts), to: iso(rows[rows.length - 1].ts),
-    heartRate: Object.assign(st(b), halves(b), {percentOutsideNormalRange: pct(b, v => v < S.low || v > S.high), normalRange: S.low + '-' + S.high}),
-    bloodOxygen: o.length ? Object.assign(st(o), halves(o), {percentBelow95: pct(o, v => v < 95), percentBelow90: pct(o, v => v < 90)}) : null,
-    recentReadings: rows.slice(-12).map(r => ({bpm: r.bpm, spo2: r.spo2}))
+    heartRate: HAS_HR && b.length ? Object.assign(st(b), halves(b), {percentOutsideNormalRange: pct(b, v => v < S.low || v > S.high), normalRange: S.low + '-' + S.high}) : null,
+    bloodOxygen: HAS_SPO && o.length ? Object.assign(st(o), halves(o), {percentBelow95: pct(o, v => v < 95), percentBelow90: pct(o, v => v < 90)}) : null,
+    recentReadings: rows.slice(-12).map(r => { const x = {}; if (HAS_HR) x.bpm = r.bpm; if (HAS_SPO) x.spo2 = r.spo2; return x; })
   };
 }
 function renderFcStats(){
   const st = historyStats(), box = $('fcStats');
-  if (!st){ box.innerHTML = '<div><b>' + log.length + '</b><small>' + T('Readings saved (need at least 12)') + '</small></div>'; return; }
-  box.innerHTML = '<div><b>' + st.readings + '</b><small>' + T('Readings analyzed') + '</small></div>'
-    + '<div><b>' + st.heartRate.avg + '</b><small>' + T('Average BPM') + '</small></div>'
-    + '<div><b>' + (st.bloodOxygen ? st.bloodOxygen.avg + '%' : '--') + '</b><small>' + T('Average SpO₂') + '</small></div>'
-    + '<div><b>' + st.heartRate.percentOutsideNormalRange + '%</b><small>' + T('BPM outside range') + '</small></div>';
+  const cell = (v, label) => '<div><b>' + v + '</b><small>' + T(label) + '</small></div>';
+  if (!st){ box.innerHTML = cell(log.length, 'Readings saved (need at least 12)'); return; }
+  box.innerHTML = cell(st.readings, 'Readings analyzed')
+    + (st.heartRate ? cell(st.heartRate.avg, 'Average BPM') : '')
+    + (st.bloodOxygen ? cell(st.bloodOxygen.avg + '%', 'Average SpO₂') : '')
+    + (st.heartRate ? cell(st.heartRate.percentOutsideNormalRange + '%', 'BPM outside range') : cell(st.bloodOxygen.percentBelow95 + '%', 'SpO₂ below 95%'));
 }
 const STR = {type: 'STRING'}, STRS = {type: 'ARRAY', items: {type: 'STRING'}};
 const FORECAST_SCHEMA = {
@@ -529,6 +582,7 @@ async function runForecast(){
     'Based ONLY on the user data below, estimate what health risks the person might face if these patterns continue, and which conditions are worth discussing with a doctor.',
     'Rules: you are not a doctor and cannot diagnose; use cautious wording such as "may", "could", "worth checking". Do not invent data. If the readings look normal, say so and keep riskLevel "low". If values are dangerous (for example SpO2 below 90% or very abnormal heart rate), set riskLevel "high" and say to seek medical care.',
     'Heart-rate and SpO2 values from a wearable sensor can be inaccurate, so mention that when it matters.',
+    MODE !== 'both' ? 'This device tracks only ' + (HAS_HR ? 'heart rate' : 'blood oxygen (SpO2)') + '; do not mention or guess the other one.' : '',
     'Write every text field in: ' + lang + '.',
     'Return ONLY JSON with this shape: {"riskLevel":"low|moderate|high","riskLabel":"short label in the output language","summary":"2-3 sentences","conditionsTitle":"heading","possibleConditions":[{"name":"","likelihood":"Low|Moderate|High in the output language","why":"one sentence tied to the data"}],"watchForTitle":"heading","watchFor":["..."],"tipsTitle":"heading","tips":["..."],"disclaimer":"one sentence"}. Max 4 conditions, 4 watchFor, 5 tips.',
     '',
@@ -584,7 +638,7 @@ async function ask(text){
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           signal: AbortSignal.timeout(45000),
-          body: JSON.stringify({messages: history, vitals, profile: {name: PC.user.name, age: PC.user.age, condition: PC.user.condition || ''}, lang: (window.I18N && window.I18N.lang) || 'en', voice: !!(window.PCVoice && window.PCVoice.short())})
+          body: JSON.stringify({messages: history, vitals, profile: {name: PC.user.name, age: PC.user.age, condition: PC.user.condition || ''}, lang: (window.I18N && window.I18N.lang) || 'en', mode: MODE, voice: !!(window.PCVoice && window.PCVoice.short())})
         });
         data = await r.json();
       } catch (e) { throw noKey(); }                       // no backend here and no key saved
