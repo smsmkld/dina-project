@@ -446,3 +446,5 @@ body.in-call{overflow:hidden}
 .card-head .vlang-btn{margin-inline-start:auto}
 .card-head .vlang-btn + .call-start{margin-inline-start:0}
 @media (max-width:560px){.vlang-btn{padding:8px 11px}}
+
+.call-note{max-width:100%;padding:10px 14px;border-radius:var(--r-tile);background:rgba(251,191,36,.14);color:#FBCB6B;font-size:.88rem;line-height:1.6}

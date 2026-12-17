@@ -112,7 +112,9 @@
     /* voice */
     'Voice call': 'مكالمة صوتية', 'Listening...': 'أستمع إليك...', 'Thinking...': 'أفكر...', 'Speaking...': 'أتحدث...',
     'Muted': 'الميكروفون مكتوم', 'Mute': 'كتم', 'Unmute': 'إلغاء الكتم', 'End call': 'إنهاء المكالمة',
-    'Speak': 'تحدّث بدل الكتابة', 'Speech language': 'لغة الكلام', 'Stop': 'إيقاف', 'Read replies aloud': 'قراءة الردود بصوت عالٍ',
+    'Speak': 'تحدّث بدل الكتابة',
+    'Arabic voice is not working on this device. Install an Arabic voice: Settings > Languages > Text-to-speech.': 'الصوت العربي لا يعمل على جهازك. ثبّت صوتًا عربيًا: الإعدادات ← اللغة ← تحويل النص إلى كلام (Google) ← نزّل العربية.',
+    'No voice is available on this device, so replies will be text only.': 'لا يوجد صوت متاح على جهازك، لذلك ستظهر الردود كتابةً فقط.', 'Speech language': 'لغة الكلام', 'Stop': 'إيقاف', 'Read replies aloud': 'قراءة الردود بصوت عالٍ',
     'Tap the orb to skip the reply.': 'اضغط على الدائرة لتخطي الرد.',
     'Voice is not supported in this browser. Use Chrome, Edge or Safari.': 'الصوت غير مدعوم في هذا المتصفح. استخدم Chrome أو Edge أو Safari.',
     'Microphone access was blocked. Allow the microphone for this site and try again.': 'تم حظر الميكروفون. اسمح للموقع باستخدام الميكروفون وحاول مرة أخرى.',

@@ -31,6 +31,7 @@
 
   const recLang = () => (vlang === 'ar' ? 'ar-EG' : 'en-US');
   const say = (msg, isErr) => { hint.textContent = msg; hint.hidden = !msg; hint.classList.toggle('err', !!isErr); };
+  const note = msg => { say(msg, true); const n = $('callNote'); if (n) { n.textContent = msg; n.hidden = !msg; } };
 
   /* ---------- speaking ---------- */
   let voices = [];
@@ -55,24 +56,53 @@
     return out.map(x => x.trim()).filter(Boolean);
   }
   function stopSpeaking() { speakToken++; if (synth) synth.cancel(); }
-  function speak(text) {   // returns a promise that resolves when finished (or skipped)
-    return new Promise(resolve => {
-      if (!synth) return resolve();
-      const isAr = /[\u0600-\u06FF]/.test(text);          // speak in the language of the reply itself
-      const lang = isAr ? 'ar-EG' : 'en-US';
-      const voice = pickVoice(isAr ? 'ar' : 'en', lang);
-      if (!voice && voices.length) { say(T('No voice for this language was found on this device, so replies will be text only.')); return resolve(); }
-      stopSpeaking();
-      const token = speakToken, parts = chunks(clean(text));
-      let i = 0;
-      (function next() {
-        if (token !== speakToken || i >= parts.length) return resolve();
-        const u = new SpeechSynthesisUtterance(parts[i++]);
-        u.lang = voice ? voice.lang : lang; if (voice) u.voice = voice; u.rate = 1;
-        u.onend = next; u.onerror = () => resolve();
-        synth.speak(u);
-      })();
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* speaks ONE piece; resolves 'ok' | 'skip' (cancelled on purpose) | 'fail' (error, or the phone stayed silent) */
+  function utter(text, lang, voice, token) {
+    return new Promise(res => {
+      let started = false, done = false, watchdog = 0, endGuard = 0;
+      const finish = r => { if (done) return; done = true; clearTimeout(watchdog); clearTimeout(endGuard); res(r); };
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; if (voice) u.voice = voice; u.rate = 1;
+      u.onstart = () => {
+        started = true; clearTimeout(watchdog);
+        endGuard = setTimeout(() => finish('ok'), Math.max(9000, text.length * 160));   // some browsers never send "end"
+      };
+      u.onend = () => finish('ok');
+      u.onerror = e => finish(token !== speakToken || (e && (e.error === 'canceled' || e.error === 'interrupted')) ? 'skip' : 'fail');
+      watchdog = setTimeout(() => { if (!started) { try { synth.cancel(); } catch (e) {} finish('fail'); } }, 4500);   // never started = silent failure
+      try { if (synth.resume) synth.resume(); synth.speak(u); } catch (e) { finish('fail'); }
     });
+  }
+
+  /* speak a whole reply, in the language of the reply. Tries several ways because phones differ:
+     the exact voice, then just the language code (ar-EG, ar-SA, ar), and finally the text without diacritics. */
+  async function speak(text) {
+    if (!synth) return;
+    const isAr = /[\u0600-\u06FF]/.test(text);
+    const voice = pickVoice(isAr ? 'ar' : 'en', isAr ? 'ar-EG' : 'en-US');
+    if (synth.speaking || synth.pending) { stopSpeaking(); await sleep(160); }   // phones drop a speak() that comes right after cancel()
+    const token = speakToken;
+    const codes = isAr ? ['ar-EG', 'ar-SA', 'ar'] : ['en-US', 'en-GB'];
+    const attempts = [];
+    if (voice) attempts.push([voice.lang, voice, false]);
+    codes.forEach(c => { if (!(voice && voice.lang.replace('_', '-').toLowerCase() === c.toLowerCase())) attempts.push([c, null, isAr && c === 'ar']); });
+    let good = null;
+    for (const piece of chunks(clean(text))) {
+      let spoken = false;
+      const order = good ? [good].concat(attempts.filter(a => a !== good)) : attempts;
+      for (const a of order) {
+        if (token !== speakToken) return;
+        const r = await utter(a[2] ? plain(piece) : piece, a[0], a[1], token);
+        if (r === 'ok') { good = a; spoken = true; break; }
+        if (r === 'skip') return;
+      }
+      if (!spoken) {
+        note(T(isAr ? 'Arabic voice is not working on this device. Install an Arabic voice: Settings > Languages > Text-to-speech.' : 'No voice is available on this device, so replies will be text only.'));
+        return;
+      }
+    }
   }
 
   /* ---------- listening ---------- */
@@ -155,7 +185,7 @@
       st.getTracks().forEach(t => t.stop());
     } catch (e) { say(errText('not-allowed'), true); return; }
     callActive = true; muted = false; silentRounds = 0;
-    textEl.textContent = ''; muteBtn.querySelector('span').textContent = T('Mute'); muteBtn.querySelector('i').className = 'fa-solid fa-microphone';
+    note(''); textEl.textContent = ''; muteBtn.querySelector('span').textContent = T('Mute'); muteBtn.querySelector('i').className = 'fa-solid fa-microphone';
     overlay.hidden = false; document.body.classList.add('in-call');
     listen();
   }
