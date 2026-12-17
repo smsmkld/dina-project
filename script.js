@@ -278,10 +278,10 @@ function setDev(state){
   if ($('espText')){ $('espText').textContent = txt; $('espBox').dataset.state = state; }
 }
 /* device.js calls feed() with every real reading: feed({bpm: 72}), feed({spo2: 97}) or both */
-function feed(v){
+function feed(v, ageMs){                                  // ageMs: how old the reading already is (cloud readings)
   if ('bpm' in v) live.bpm = v.bpm > 0 ? v.bpm : null;          // 0 = no finger / no signal
   if ('spo2' in v) live.spo2 = v.spo2 > 0 ? v.spo2 : null;
-  live.ts = Date.now();
+  live.ts = Date.now() - (ageMs || 0);
 }
 function setSource(src){ live.src = src; live.bpm = live.spo2 = null; live.ts = 0; setDev(src === 'demo' ? 'demo' : 'waiting'); }
 
@@ -728,6 +728,9 @@ setGauge(bpm);
 applySpo();
 route();
 requestAnimationFrame(loop);
+
+/* ===== Devices (USB / WiFi readings) live in device.js; it loads after the app and feeds feed() / setSource() ===== */
+(function(){ const d = document.createElement('script'); d.src = 'device.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(d); })();
 
 /* ===== Voice (dictation + voice call) lives in voice.js; it is optional and loads after the app ===== */
 (function(){ const v = document.createElement('script'); v.src = 'voice.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(v); })();

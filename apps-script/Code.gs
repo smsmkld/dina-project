@@ -21,16 +21,26 @@ var LOCK_MINUTES = 10;     // مدة القفل بالدقايق
 var SESSION_DAYS = 30;     // مدة بقاء الجلسة على الجهاز
 var HASH_ROUNDS = 1000;    // قوة التشفير
 
+var DEVICES = 'Devices';
+var LIVE = 'Live';
+var STALE_SECONDS = 20;     // قراءة الجهاز أقدم من كده تعتبر "مفيش إشارة"
+var MIN_PUSH_GAP_MS = 1500; // أقل فاصل بين قراءتين من نفس الجهاز
+var MAX_PAIR_TRIES = 8;     // محاولات ربط الجهاز الغلط قبل القفل (10 دقايق)
+
 var USERS = 'Users';
 var PROFILES = 'Profiles';
 var USERS_HEADERS = ['id', 'username', 'salt', 'passwordHash', 'status', 'created', 'lastLogin', 'failedAttempts', 'lockedUntil', 'token', 'tokenExpires'];
 var PROFILE_HEADERS = ['id', 'name', 'age', 'condition', 'settings', 'updated'];
+var DEVICE_HEADERS = ['deviceId', 'secret', 'pairCode', 'ownerId', 'type', 'label', 'created', 'lastSeen'];
+var LIVE_HEADERS = ['deviceId', 'updated', 'bpm', 'spo2'];
 
 // ---------------- تجهيز الشيت (شغّليها مرة واحدة) ----------------
 function setupDatabase() {
   var ss = SpreadsheetApp.getActive();
   prepareSheet_(ss, USERS, USERS_HEADERS, '#1f6feb');
   prepareSheet_(ss, PROFILES, PROFILE_HEADERS, '#0ea5a4');
+  prepareSheet_(ss, DEVICES, DEVICE_HEADERS, '#B96A00');
+  prepareSheet_(ss, LIVE, LIVE_HEADERS, '#EE4B5C');
 
   var users = ss.getSheetByName(USERS);
   var rule = SpreadsheetApp.newDataValidation().requireValueInList(['active', 'blocked'], true).build();
@@ -52,7 +62,9 @@ function prepareSheet_(ss, name, headers, color) {
 }
 
 // ---------------- نقطة الدخول ----------------
-function doGet() {
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.action === 'push') return out_(push_(p));      // الجهاز (ESP8266) بيبعت قراءاته هنا
   return out_({ ok: true, app: 'PulseCare', message: 'API is running' });
 }
 
@@ -66,6 +78,9 @@ function doPost(e) {
       case 'login': return out_(login_(body));
       case 'profile': return out_(getProfile_(body));
       case 'saveProfile': return out_(saveProfile_(body));
+      case 'linkDevice': return out_(linkDevice_(body));
+      case 'unlinkDevice': return out_(unlinkDevice_(body));
+      case 'live': return out_(live_(body));
       default: return out_(fail_('bad_request', 'Unknown action.'));
     }
   } catch (err) {
@@ -172,6 +187,81 @@ function saveProfile_(b) {
   return { ok: true, profile: profileById_(s.id, s.username) };
 }
 
+// ---------------- الأجهزة ----------------
+/** الجهاز بيبعت: ?action=push&id=...&key=...&bpm=72&spo2=97  (أي واحد من bpm / spo2 كفاية) */
+function push_(p) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    var id = String(p.id || ''), key = String(p.key || '');
+    var devs = sheet_(DEVICES), drows = devs.getDataRange().getValues();
+    var i = findRow_(drows, 0, id);
+    if (i < 1 || String(drows[i][1]) !== key) return fail_('bad_device', 'Unknown device or wrong key.');
+
+    var bpm = Number(p.bpm), spo2 = Number(p.spo2);
+    bpm = (bpm > 0 && bpm <= 250) ? Math.round(bpm) : '';
+    spo2 = (spo2 > 0 && spo2 <= 100) ? Math.round(spo2 * 10) / 10 : '';
+
+    var live = sheet_(LIVE), lrows = live.getDataRange().getValues();
+    var j = findRow_(lrows, 0, id), now = Date.now();
+    if (j > 0 && now - Number(lrows[j][1]) < MIN_PUSH_GAP_MS) return { ok: true, skipped: true };
+    if (j > 0) live.getRange(j + 1, 2, 1, 3).setValues([[String(now), String(bpm), String(spo2)]]);
+    else live.appendRow([id, String(now), String(bpm), String(spo2)]);
+    devs.getRange(i + 1, 8).setValue(new Date(now).toISOString());
+    return { ok: true };
+  } finally {
+    try { lock.releaseLock(); } catch (x) {}
+  }
+}
+
+/** المستخدم بيربط جهاز بحسابه بكود الربط (6 أرقام) */
+function linkDevice_(b) {
+  var s = session_(b.token);
+  if (!s.ok) return s;
+  var cache = CacheService.getScriptCache(), ck = 'pair:' + s.id;
+  if (Number(cache.get(ck) || 0) >= MAX_PAIR_TRIES) return fail_('locked', 'Too many wrong attempts. Try again in 10 minute(s).');
+
+  var devs = sheet_(DEVICES), rows = devs.getDataRange().getValues();
+  var i = findRow_(rows, 0, String(b.deviceId || '').trim());
+  if (i < 1 || String(rows[i][2]) !== String(b.pairCode || '').trim()) {
+    cache.put(ck, String(Number(cache.get(ck) || 0) + 1), 600);
+    return fail_('bad_pair', 'Wrong device ID or pairing code.');
+  }
+  var owner = String(rows[i][3] || '');
+  if (owner && owner !== s.id) return fail_('taken', 'This device is already linked to another account.');
+  devs.getRange(i + 1, 4).setValue(s.id);
+  return { ok: true, device: { deviceId: String(rows[i][0]), type: String(rows[i][4]), label: String(rows[i][5]) } };
+}
+
+function unlinkDevice_(b) {
+  var s = session_(b.token);
+  if (!s.ok) return s;
+  var devs = sheet_(DEVICES), rows = devs.getDataRange().getValues();
+  var i = findRow_(rows, 0, String(b.deviceId || ''));
+  if (i < 1 || String(rows[i][3]) !== s.id) return fail_('not_linked', 'This device is not linked to your account.');
+  devs.getRange(i + 1, 4).setValue('');
+  return { ok: true };
+}
+
+/** الموقع بيسأل: آخر قراءة لجهازي */
+function live_(b) {
+  var s = session_(b.token);
+  if (!s.ok) return s;
+  var rows = sheet_(DEVICES).getDataRange().getValues();
+  var i = findRow_(rows, 0, String(b.deviceId || ''));
+  if (i < 1 || String(rows[i][3]) !== s.id) return fail_('not_linked', 'This device is not linked to your account.');
+  var lrows = sheet_(LIVE).getDataRange().getValues();
+  var j = findRow_(lrows, 0, String(rows[i][0]));
+  if (j < 1) return { ok: true, bpm: null, spo2: null, ageSec: null, stale: true };
+  var age = Math.round((Date.now() - Number(lrows[j][1])) / 1000);
+  return { ok: true, bpm: lrows[j][2] === '' ? null : Number(lrows[j][2]), spo2: lrows[j][3] === '' ? null : Number(lrows[j][3]), ageSec: age, stale: age > STALE_SECONDS };
+}
+
+function findRow_(rows, col, value) {
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][col]) === value) return i;
+  return -1;
+}
+
 // ---------------- دوال مساعدة ----------------
 function session_(token) {
   token = String(token || '');
@@ -250,4 +340,26 @@ function adminResetPassword() {
   users.getRange(i + 1, 8, 1, 2).setValues([['0', '']]);
   users.getRange(i + 1, 10, 1, 2).setValues([['', '']]);                 // يطلّعه من كل الأجهزة
   SpreadsheetApp.getUi().alert('اتغير الباسورد لـ ' + USERNAME);
+}
+
+/** أضيفي جهاز جديد: غيّري TYPE و LABEL وشغّلي الدالة، وهتظهر لك بيانات الجهاز (اكتبيها). */
+function adminAddDevice() {
+  var TYPE = 'esp8266';                 // esp8266 أو arduino
+  var LABEL = 'Pulse Sensor project';   // اسم يظهر في الشيت
+  var id = 'dev-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6);
+  var secret = Utilities.getUuid().replace(/-/g, '').slice(0, 20);
+  var pair = String(Math.floor(100000 + Math.random() * 900000));
+  sheet_(DEVICES).appendRow([id, secret, pair, '', TYPE, LABEL, new Date().toISOString(), '']);
+  SpreadsheetApp.getUi().alert('Device ID: ' + id + '\nSecret key: ' + secret + '\nPairing code: ' + pair +
+    '\n\nحطي الـ ID والـ Secret في سكتش الجهاز. وكود الربط (Pairing code) بيدخله المستخدم في الموقع: Settings > Device.');
+}
+
+/** لو عايزة تفصلي جهاز عن صاحبه. */
+function adminUnlinkDevice() {
+  var ID = 'اكتبي_device_id_هنا';
+  var devs = sheet_(DEVICES), rows = devs.getDataRange().getValues();
+  var i = findRow_(rows, 0, ID);
+  if (i < 1) { SpreadsheetApp.getUi().alert('الجهاز مش موجود.'); return; }
+  devs.getRange(i + 1, 4).setValue('');
+  SpreadsheetApp.getUi().alert('اتفصل الجهاز ' + ID);
 }

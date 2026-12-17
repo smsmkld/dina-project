@@ -484,3 +484,12 @@ html[data-mode=oxygen] #v-spo2 > .card:first-child .note{color:var(--on-monitor-
 .esp[data-state=live] .dot{background:var(--ok)}
 .esp[data-state=waiting] .dot{background:#E59A1B;animation:blink 1.2s ease-in-out infinite}
 .esp[data-state=demo] .dot{background:#9AB1B6;animation:none}
+
+/* ---------- settings: device box ---------- */
+.dev-box{margin:6px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.dev-box h4{margin:10px 0 0}
+.dev-box h4 i{color:var(--text-2);margin-inline-end:8px}
+.dev-box .set-row select{min-width:200px}
+.dev-box .note.err{color:var(--bad)}
+.dev-box .set-row[hidden]{display:none}
+@media (max-width:560px){.dev-box .set-row select,.dev-box .set-row input{width:100%}}
