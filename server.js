@@ -13,7 +13,7 @@ const TIMEOUT_MS = Number(process.env.TIMEOUT_MS) || 10000;  // max wait per mod
 const MODELS = Array.from(new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash-lite'].filter(Boolean)));
 let best = null;                                              // remembers the last model that worked
 
-const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/script.js': 'script.js', '/login.js': 'login.js', '/i18n.js': 'i18n.js', '/voice.js': 'voice.js', '/arduino.js': 'arduino.js', '/config.js': 'config.js' };
+const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/script.js': 'script.js', '/login.js': 'login.js', '/i18n.js': 'i18n.js', '/voice.js': 'voice.js', '/config.js': 'config.js' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
 function buildSystem(v, p, lang, voice) {

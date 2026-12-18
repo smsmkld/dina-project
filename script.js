@@ -126,10 +126,9 @@ function loop(now){
     const dt = (now - last) / 1000;
     phase += dt * bpm / 60;
     const t = phase % 1;
-    const flat = devState === 'waiting';                       // Arduino connected but no pulse yet: flat line, no beat sound
-    wave.push(flat ? 62 : beatShape(t) + (Math.random() - .5) * 1.5);
+    wave.push(beatShape(t) + (Math.random() - .5) * 1.5);
     wave.shift();
-    if (!flat && t > 0.22 && !beatFired){
+    if (t > 0.22 && !beatFired){
       beatFired = true; lubDub();
       all('.js-heart').forEach(h => { h.classList.add('beat'); setTimeout(() => h.classList.remove('beat'), 350); });
     }
@@ -263,44 +262,22 @@ try {
 renderNotes();
 
 /* ===== Every second: new reading ===== */
-/* ===== Heart-rate numbers: simulated (demo) or real from an Arduino (arduino.js calls feed()/setSource()) ===== */
-const live = {src: 'demo', bpm: null, ts: 0};
-let devState = 'demo';                                   // 'demo' | 'live' | 'waiting'
-function setDev(state){
-  devState = state;
-  const txt = T(state === 'live' ? 'Arduino connected' : state === 'waiting' ? 'Waiting for the Arduino' : 'Demo data');
-  if ($('espText')){ $('espText').textContent = txt; $('espBox').dataset.state = state; }
-}
-function feed(bpmValue){ live.bpm = bpmValue > 0 ? bpmValue : null; live.ts = Date.now(); }     // 0 / nothing = no finger on the sensor
-function setSource(src){ live.src = src; live.bpm = null; live.ts = 0; setDev(src === 'demo' ? 'demo' : 'waiting'); }
-function nextBpm(){                                      // false = no real heart rate right now
-  if (live.src === 'demo'){
-    bpm = Math.round(Math.min(Math.max(bpm + (Math.random() - .5) * 4, 58), 95));
-    setDev('demo'); return true;
-  }
-  if (live.bpm == null || Date.now() - live.ts > 8000){ setDev('waiting'); return false; }
-  bpm = Math.round(live.bpm); setDev('live'); return true;
-}
-
 function tick(){
   if (!running) return;
-  if (nextBpm()){
-    readings.push(bpm); seconds++;
-    setAll('bpm', bpm); setGauge(bpm); applyStatus();
-    setAll('avg', Math.round(readings.reduce((a, b) => a + b) / readings.length));
-    setAll('max', Math.max(95, ...readings));
-    setAll('min', Math.min(58, ...readings));
-    setAll('mins', Math.floor(seconds / 60));
-  } else {
-    setAll('bpm', '--');
-  }
+  bpm = Math.round(Math.min(Math.max(bpm + (Math.random() - .5) * 4, 58), 95));
+  readings.push(bpm); seconds++;
+  setAll('bpm', bpm); setGauge(bpm); applyStatus();
+  setAll('avg', Math.round(readings.reduce((a, b) => a + b) / readings.length));
+  setAll('max', Math.max(95, ...readings));
+  setAll('min', Math.min(58, ...readings));
+  setAll('mins', Math.floor(seconds / 60));
   spo2 = Math.min(Math.max(spo2 + (Math.random() - .5) * 0.9, 94.2), 99.6);
   spoSeries.push(spo2); spoSeries.shift(); spoReadings.push(spo2);
   setAll('spo2', Math.round(spo2));
   setAll('spoAvg', Math.round(spoReadings.reduce((a, b) => a + b) / spoReadings.length));
   setAll('spoMax', Math.round(Math.max(...spoReadings)));
   setAll('spoMin', Math.round(Math.min(...spoReadings)));
-  applySpo(); drawSpo(); if (devState !== 'waiting') checkAlerts();
+  applySpo(); drawSpo(); checkAlerts();
   setAll('sync', new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
 }
 setInterval(tick, 1000);
@@ -313,7 +290,7 @@ function renderHistory(){
   }).join('') || '<tr><td colspan="4">' + T('No readings yet.') + '</td></tr>';
 }
 setInterval(() => {
-  if (!running || devState === 'waiting') return;                  // nothing real to record while the Arduino has no pulse
+  if (!running) return;
   log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2)});
   if (log.length > 2000) log.splice(0, log.length - 2000);
   try { localStorage.setItem('pulsecare_log' + PC.ns, JSON.stringify(log)); } catch (e) {}
@@ -700,6 +677,3 @@ requestAnimationFrame(loop);
 
 /* ===== Voice (dictation + voice call) lives in voice.js; it is optional and loads after the app ===== */
 (function(){ const v = document.createElement('script'); v.src = 'voice.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(v); })();
-
-/* ===== Arduino (USB) lives in arduino.js; it loads after the app and uses feed() / setSource() ===== */
-(function(){ const a = document.createElement('script'); a.src = 'arduino.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(a); })();

@@ -109,16 +109,6 @@
     'Too many requests or the free quota is used up. Wait a minute and try again.': 'طلبات كثيرة أو انتهت الحصة المجانية. انتظر دقيقة وحاول مرة أخرى.',
     'The assistant took too long. Please try again.': 'استغرق المساعد وقتًا طويلًا. حاول مرة أخرى.',
     'Request failed': 'فشل الطلب', 'Empty reply': 'رد فارغ',
-    /* arduino */
-    'Connect Arduino': 'توصيل Arduino', 'Disconnect Arduino': 'فصل Arduino',
-    'Demo data': 'بيانات تجريبية', 'Arduino connected': 'Arduino متصل', 'Waiting for the Arduino': 'في انتظار Arduino',
-    'Choose the Arduino port in the window that opens.': 'اختر منفذ Arduino من النافذة التي ستظهر.',
-    'Connected. Put your finger on the pulse sensor.': 'تم الاتصال. ضع إصبعك على حساس النبض.',
-    'Receiving your heart rate from the Arduino. Blood oxygen is still demo data.': 'يصل نبضك من Arduino. الأكسجين ما زال بيانات تجريبية.',
-    'No pulse yet. Put your finger on the sensor.': 'لا يوجد نبض بعد. ضع إصبعك على الحساس.',
-    'Could not open the USB port. Close the Arduino Serial Monitor and try again.': 'تعذّر فتح منفذ USB. أغلق Serial Monitor الخاص بـ Arduino وحاول مرة أخرى.',
-    'No device selected.': 'لم يتم اختيار جهاز.',
-    'The Arduino was disconnected.': 'تم فصل Arduino.',
     /* voice */
     'Voice call': 'مكالمة صوتية', 'Listening...': 'أستمع إليك...', 'Thinking...': 'أفكر...', 'Speaking...': 'أتحدث...',
     'Muted': 'الميكروفون مكتوم', 'Mute': 'كتم', 'Unmute': 'إلغاء الكتم', 'End call': 'إنهاء المكالمة',
