@@ -448,3 +448,17 @@ body.in-call{overflow:hidden}
 @media (max-width:560px){.vlang-btn{padding:8px 11px}}
 
 .call-note{max-width:100%;padding:10px 14px;border-radius:var(--r-tile);background:rgba(251,191,36,.14);color:#FBCB6B;font-size:.88rem;line-height:1.6}
+
+/* ---------- Arduino connect button + status ---------- */
+.conn-btn{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;font-size:.8rem;font-weight:600;background:rgba(255,255,255,.12);color:#fff;white-space:nowrap;transition:background .18s,transform .12s}
+.conn-btn:hover{background:rgba(255,255,255,.2)}
+.conn-btn:active{transform:scale(.96)}
+.conn-btn[hidden]{display:none}
+.conn-btn.on{background:rgba(52,211,153,.18);color:#7BE3B8}
+.conn-note{margin:-6px 0 12px;font-size:.84rem;color:var(--on-monitor-2)}
+.conn-note.err{color:#FF8D99}
+.conn-note[hidden]{display:none}
+.esp[data-state=live] .dot{background:var(--ok)}
+.esp[data-state=waiting] .dot{background:#E59A1B;animation:blink 1.2s ease-in-out infinite}
+.esp[data-state=demo] .dot{background:#9AB1B6;animation:none}
+@media (max-width:560px){.hr-card .card-head{flex-wrap:wrap}}

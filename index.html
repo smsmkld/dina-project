@@ -59,7 +59,7 @@
       <a data-view="settings" href="#settings"><i class="fa-solid fa-gear"></i> Settings</a>
     </nav>
     <p class="tagline">Your Heart...<br>Our Care <i class="fa-solid fa-heart"></i></p>
-    <div class="esp"><span class="dot"></span> <b>ESP32 Connected</b><br><small>Last Sync: <span data-k="sync">10:24 AM</span></small></div>
+    <div class="esp" id="espBox" data-state="demo"><span class="dot"></span> <b id="espText">Demo data</b><br><small>Last Sync: <span data-k="sync">10:24 AM</span></small></div>
   </aside>
 
   <main class="main">
@@ -95,10 +95,12 @@
             <div class="card-head">
               <h3><i class="fa-solid fa-heart"></i> Heart Rate</h3>
               <div>
+                <button class="conn-btn js-connect" type="button" hidden><i class="fa-solid fa-plug"></i> <span>Connect Arduino</span></button>
                 <button class="sound js-sound" title="Heartbeat sound"><i class="fa-solid fa-volume-xmark"></i></button>
                 <span class="badge live js-live">● Live</span>
               </div>
             </div>
+            <p class="conn-note js-connnote" hidden></p>
             <div class="hr-body">
               <div class="gauge">
                 <svg viewBox="0 0 200 200">
@@ -200,10 +202,12 @@
         <div class="card-head">
           <h3><i class="fa-solid fa-chart-line"></i> Live Monitoring</h3>
           <div>
+            <button class="conn-btn js-connect" type="button" hidden><i class="fa-solid fa-plug"></i> <span>Connect Arduino</span></button>
             <button class="sound js-sound" title="Heartbeat sound"><i class="fa-solid fa-volume-xmark"></i></button>
             <span class="badge live js-live">● Live</span>
           </div>
         </div>
+        <p class="conn-note js-connnote" hidden></p>
         <div class="live-top">
           <div class="big-num"><span class="heart js-heart"><i class="fa-solid fa-heart"></i></span><strong data-k="bpm">72</strong><small>BPM</small></div>
           <span class="badge ok js-status"><i class="fa-solid fa-circle-check"></i> Normal Range</span>

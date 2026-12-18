@@ -63,3 +63,21 @@ GitHub Pages only serves static files, so `server.js` runs separately (free on [
 3. Copy the service URL (e.g. `https://pulsecare-api.onrender.com`) into `config.js`:
    `window.PULSECARE_API = 'https://pulsecare-api.onrender.com';`
 4. Push — Pages redeploys. (Free Render services sleep when idle; the first answer can take ~30 s.)
+
+## Arduino (USB cable)
+
+On the **Heart Rate** card (and the **Live Monitoring** page) press **Connect Arduino** and choose the Arduino port.
+Works in **Chrome or Edge on a computer** (phones and Firefox do not support Web Serial; the button is hidden there).
+
+The Arduino must send the heart rate as a number, one per line, at **9600 baud**:
+
+```cpp
+Serial.begin(9600);
+...
+Serial.println(bpm);   // for example 72
+```
+
+- A value of `0`, or a number outside 20-250 (for example a raw sensor value like 512), means "no pulse": the page shows `--` and a flat line.
+- No valid line for 8 seconds also shows "Waiting for the Arduino".
+- Only the heart rate is real. Blood oxygen stays demo data until its own sensor is connected.
+- Close the Arduino IDE Serial Monitor first: only one program can use the port.
