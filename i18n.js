@@ -119,6 +119,11 @@
     'Could not open the USB port. Close the Arduino Serial Monitor and try again.': 'تعذّر فتح منفذ USB. أغلق Serial Monitor الخاص بـ Arduino وحاول مرة أخرى.',
     'No device selected.': 'لم يتم اختيار جهاز.',
     'The Arduino was disconnected.': 'تم فصل Arduino.',
+    'Raw sensor signal detected: the heart rate is calculated from the waveform. Blood oxygen is still demo data.': 'تم اكتشاف إشارة خام من الحساس: يُحسب النبض من الموجة. الأكسجين ما زال بيانات تجريبية.',
+    'No data is coming from the Arduino. Check that the sketch uses Serial.begin(9600) and Serial.println.': 'لا تصل أي بيانات من Arduino. تأكد أن السكتش يستخدم Serial.begin(9600) و Serial.println.',
+    'The Arduino text looks garbled. Make sure the sketch uses Serial.begin(9600).': 'نص Arduino غير مفهوم. تأكد أن السكتش يستخدم Serial.begin(9600).',
+    'Put your finger on the sensor (the signal is flat).': 'ضع إصبعك على الحساس (الإشارة مسطّحة).',
+    'Arduino sends:': 'Arduino يرسل:',
     /* voice */
     'Voice call': 'مكالمة صوتية', 'Listening...': 'أستمع إليك...', 'Thinking...': 'أفكر...', 'Speaking...': 'أتحدث...',
     'Muted': 'الميكروفون مكتوم', 'Mute': 'كتم', 'Unmute': 'إلغاء الكتم', 'End call': 'إنهاء المكالمة',
