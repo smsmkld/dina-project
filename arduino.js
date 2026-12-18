@@ -22,7 +22,7 @@
   /* What the Arduino sends can be:
        (a) the heart rate already calculated, one number per line (20-250), or
        (b) the raw sensor signal (values like 300-700, many per second): then the page finds the beats itself and calculates the BPM. */
-  let lastLine = '', lineCount = 0, recent = [], rawMode = false, bytes = 0;
+  let lastLine = '', lineCount = 0, recent = [], rawMode = false;
   const win = [], ibis = [];
   let lastBeat = 0, rawBpm = 0;
 
@@ -78,16 +78,16 @@
     pipeDone = p.readable.pipeTo(dec.writable).catch(() => {});
     reader = dec.readable.getReader();
     let buf = '', flush = 0;
-    lastLine = ''; lineCount = 0; bytes = 0; recent = []; rawMode = false; win.length = 0; ibis.length = 0; lastBeat = 0; rawBpm = 0;
+    lastLine = ''; lineCount = 0; recent = []; rawMode = false; win.length = 0; ibis.length = 0; lastBeat = 0; rawBpm = 0;
     try {
       while (on) {
         const {value, done} = await reader.read();
         if (done) break;
-        buf += value; bytes += value.length;
+        buf += value;
         const parts = buf.split(/\r\n|\r|\n/);                  // any kind of line ending
         buf = parts.pop();
         parts.forEach(handleLine);
-        if (buf.length > 400) { handleLine(buf.slice(0, 40)); buf = ''; }    // endless text with no line ending: show a sample so the hint can explain
+        if (buf.length > 400) buf = '';
         clearTimeout(flush);
         if (buf) flush = setTimeout(() => { handleLine(buf); buf = ''; }, 700);   // a line that never gets a line ending
       }
@@ -115,12 +115,11 @@
   navigator.serial.addEventListener('disconnect', e => { if (on && e.target === port) closePort().then(() => { feed(0); note(T('The Arduino was disconnected.'), true); }); });
   function hint() {
     if (devState === 'live') return T(rawMode ? 'Raw sensor signal detected: the heart rate is calculated from the waveform. Blood oxygen is still demo data.' : 'Receiving your heart rate from the Arduino. Blood oxygen is still demo data.');
-    if (!bytes) return T('Nothing received yet. If your sketch prints only when it detects a beat, put your finger on the sensor. Otherwise check the sketch (Serial.begin(9600) and Serial.println) and that you chose the right port.');
-    if (!lineCount) return T('Data is arriving but not as lines of text. Use Serial.begin(9600) and Serial.println(...) in the sketch.');
+    if (!lineCount) return T('No data is coming from the Arduino. Check that the sketch uses Serial.begin(9600) and Serial.println.');
     if (/[\uFFFD\u0000-\u0008]/.test(lastLine)) return T('The Arduino text looks garbled. Make sure the sketch uses Serial.begin(9600).') + ' «' + lastLine.slice(0, 24) + '»';
     return T(rawMode ? 'Put your finger on the sensor (the signal is flat).' : 'No pulse yet. Put your finger on the sensor.') + ' ' + T('Arduino sends:') + ' «' + lastLine.slice(0, 24) + '»';
   }
-  setInterval(() => { if (on) note(hint()); }, 500);     // keep the hint honest while connected
+  setInterval(() => { if (on) note(hint()); }, 1500);     // keep the hint honest while connected
 
   paint();
   navigator.serial.getPorts().then(ps => { if (ps.length && !on) openPort(ps[0]); }).catch(() => {});   // reopen a port you already allowed
