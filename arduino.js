@@ -19,12 +19,55 @@
     });
   }
 
-  /* one line from the Arduino: the first number is the heart rate. Outside 20-250 (for example a raw sensor value) = no signal. */
+  /* What the Arduino sends can be:
+       (a) the heart rate already calculated, one number per line (20-250), or
+       (b) the raw sensor signal (values like 300-700, many per second): then the page finds the beats itself and calculates the BPM. */
+  let lastLine = '', lineCount = 0, recent = [], rawMode = false;
+  const win = [], ibis = [];
+  let lastBeat = 0, rawBpm = 0;
+
+  function noSignal() { ibis.length = 0; lastBeat = 0; rawBpm = 0; feed(0); }
+  function rawSample(v, t) {
+    win.push([t, v]);
+    while (win.length && t - win[0][0] > 3000) win.shift();
+    if (win.length < 20) return;
+    let mn = Infinity, mx = -Infinity;
+    for (let i = 0; i < win.length; i++) { const x = win[i][1]; if (x < mn) mn = x; if (x > mx) mx = x; }
+    const amp = mx - mn;
+    if (amp < 30) { noSignal(); return; }                        // flat line: no finger on the sensor
+    const th = mn + amp * 0.6, prev = win[win.length - 2][1];
+    if (prev < th && v >= th && t - lastBeat > 300) {            // rising edge = a beat
+      if (lastBeat) {
+        const ibi = t - lastBeat;
+        if (ibi >= 300 && ibi <= 1500) { ibis.push(ibi); if (ibis.length > 6) ibis.shift(); } else ibis.length = 0;
+      }
+      lastBeat = t;
+      if (ibis.length >= 3) {
+        const bpm = 60000 / (ibis.reduce((s, x) => s + x, 0) / ibis.length);
+        if (bpm >= 30 && bpm <= 220) { rawBpm = Math.round(bpm); feed(rawBpm); }
+      }
+    }
+  }
+  setInterval(() => {                                            // raw mode: keep the value alive between beats, drop it when beats stop
+    if (!on || !rawMode) return;
+    if (rawBpm && Date.now() - lastBeat < 3000) feed(rawBpm); else if (lastBeat && Date.now() - lastBeat >= 3000) noSignal();
+  }, 1000);
+
   function handleLine(line) {
-    const m = String(line).match(/\d+/);
+    line = String(line).trim();
+    if (!line) return;
+    lastLine = line; lineCount++;
+    const m = line.match(/\d+/);
     if (!m) return;
     const n = parseInt(m[0], 10);
-    feed(n >= 20 && n <= 250 ? n : 0);
+    recent.push(n); if (recent.length > 30) recent.shift();
+    if (recent.length >= 12) {                                   // raw signal = mostly values above 260 (not a heart rate) or jumping around quickly
+      let high = 0, jumps = 0;
+      for (let i = 0; i < recent.length; i++) { if (recent[i] > 260) high++; if (i && Math.abs(recent[i] - recent[i - 1]) > 25) jumps++; }
+      rawMode = high >= recent.length * 0.6 || jumps >= 5;       // one odd value in a stream of heart rates does not count
+    }
+    if (rawMode) rawSample(n, Date.now());
+    else feed(n >= 20 && n <= 250 ? n : 0);
   }
 
   async function openPort(p) {
@@ -34,17 +77,22 @@
     const dec = new TextDecoderStream();
     pipeDone = p.readable.pipeTo(dec.writable).catch(() => {});
     reader = dec.readable.getReader();
-    let buf = '';
+    let buf = '', flush = 0;
+    lastLine = ''; lineCount = 0; recent = []; rawMode = false; win.length = 0; ibis.length = 0; lastBeat = 0; rawBpm = 0;
     try {
       while (on) {
         const {value, done} = await reader.read();
         if (done) break;
         buf += value;
-        let k;
-        while ((k = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, k)); buf = buf.slice(k + 1); }
+        const parts = buf.split(/\r\n|\r|\n/);                  // any kind of line ending
+        buf = parts.pop();
+        parts.forEach(handleLine);
         if (buf.length > 400) buf = '';
+        clearTimeout(flush);
+        if (buf) flush = setTimeout(() => { handleLine(buf); buf = ''; }, 700);   // a line that never gets a line ending
       }
     } catch (e) { /* cable pulled */ }
+    clearTimeout(flush);
     if (on) { await closePort(); feed(0); note(T('The Arduino was disconnected.'), true); }   // lost, not closed by the user
   }
   async function closePort() {
@@ -65,10 +113,13 @@
   btns.forEach(b => { b.onclick = toggle; });
 
   navigator.serial.addEventListener('disconnect', e => { if (on && e.target === port) closePort().then(() => { feed(0); note(T('The Arduino was disconnected.'), true); }); });
-  setInterval(() => {                                           // keep the hint honest while connected
-    if (!on) return;
-    note(T(devState === 'live' ? 'Receiving your heart rate from the Arduino. Blood oxygen is still demo data.' : 'No pulse yet. Put your finger on the sensor.'));
-  }, 1500);
+  function hint() {
+    if (devState === 'live') return T(rawMode ? 'Raw sensor signal detected: the heart rate is calculated from the waveform. Blood oxygen is still demo data.' : 'Receiving your heart rate from the Arduino. Blood oxygen is still demo data.');
+    if (!lineCount) return T('No data is coming from the Arduino. Check that the sketch uses Serial.begin(9600) and Serial.println.');
+    if (/[\uFFFD\u0000-\u0008]/.test(lastLine)) return T('The Arduino text looks garbled. Make sure the sketch uses Serial.begin(9600).') + ' «' + lastLine.slice(0, 24) + '»';
+    return T(rawMode ? 'Put your finger on the sensor (the signal is flat).' : 'No pulse yet. Put your finger on the sensor.') + ' ' + T('Arduino sends:') + ' «' + lastLine.slice(0, 24) + '»';
+  }
+  setInterval(() => { if (on) note(hint()); }, 1500);     // keep the hint honest while connected
 
   paint();
   navigator.serial.getPorts().then(ps => { if (ps.length && !on) openPort(ps[0]); }).catch(() => {});   // reopen a port you already allowed
