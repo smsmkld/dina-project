@@ -124,6 +124,8 @@
     'The Arduino text looks garbled. Make sure the sketch uses Serial.begin(9600).': 'نص Arduino غير مفهوم. تأكد أن السكتش يستخدم Serial.begin(9600).',
     'Put your finger on the sensor (the signal is flat).': 'ضع إصبعك على الحساس (الإشارة مسطّحة).',
     'Arduino sends:': 'Arduino يرسل:',
+    'Nothing received yet. If your sketch prints only when it detects a beat, put your finger on the sensor. Otherwise check the sketch (Serial.begin(9600) and Serial.println) and that you chose the right port.': 'لم يصل شيء بعد. إذا كان السكتش يطبع فقط عند اكتشاف نبضة فضع إصبعك على الحساس. وإلا فتأكد من السكتش (Serial.begin(9600) و Serial.println) ومن اختيار المنفذ الصحيح.',
+    'Data is arriving but not as lines of text. Use Serial.begin(9600) and Serial.println(...) in the sketch.': 'تصل بيانات لكن ليست على شكل أسطر نصية. استخدم Serial.begin(9600) و Serial.println(...) في السكتش.',
     /* voice */
     'Voice call': 'مكالمة صوتية', 'Listening...': 'أستمع إليك...', 'Thinking...': 'أفكر...', 'Speaking...': 'أتحدث...',
     'Muted': 'الميكروفون مكتوم', 'Mute': 'كتم', 'Unmute': 'إلغاء الكتم', 'End call': 'إنهاء المكالمة',
