@@ -28,7 +28,7 @@ jobs:
           mkdir _site
           cp index.html _site/
           cp -r vendor _site/vendor
-          for f in style.css script.js config.js login.js i18n.js voice.js; do [ -f "$f" ] && cp "$f" _site/; done
+          for f in style.css script.js config.js login.js i18n.js voice.js arduino.js; do [ -f "$f" ] && cp "$f" _site/; done
           # cache-bust so phones always load the newest files
           sed -i "s#\(style.css\|script.js\|config.js\|login.js\|i18n.js\)\"#\1?v=${GITHUB_SHA::8}\"#g" _site/index.html
           grep -n "?v=" _site/index.html
