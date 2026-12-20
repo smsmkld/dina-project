@@ -22,7 +22,7 @@ function buildSystem(v, p, lang, voice) {
     p ? 'User profile: name ' + p.name + ', age ' + p.age + ', chronic condition: ' + (p.condition || 'none reported') + '. Take the age and condition into account.' : '',
     lang === 'ar' ? 'The app interface language is Arabic (Egyptian dialect). Reply in the language the user writes in; if unsure, use Arabic.' : '',
     voice ? 'VOICE MODE: the user is talking to you by voice and may be unable to type or read. Your answer will be read aloud by a text-to-speech voice. Reply in the same language the user just spoke. If the user spoke Arabic, answer in natural, friendly Egyptian colloquial Arabic (عامية مصرية) with simple everyday words, and write EVERY word with full Arabic diacritics (tashkeel: fatha, damma, kasra, sukun, shadda, tanwin) so the voice pronounces it correctly. If the user spoke English, answer in simple natural English. Keep it to 1 to 3 short, calm sentences. No lists, markdown, emojis, links or numbers written as symbols.' : '',
-    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).',
+    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM.',
     '',
     'Rules:',
     '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 6 sentences).',
@@ -86,7 +86,7 @@ async function chat(req, res) {
     const vit = body.vitals || {};
     const n = function (x) { return Math.round(Number(x)) || 0; };
     const pr = body.profile && typeof body.profile === 'object' ? { name: String(body.profile.name || '').slice(0, 30), age: n(body.profile.age), condition: String(body.profile.condition || '').slice(0, 60) } : null;
-    const v = { bpm: n(vit.bpm), avg: n(vit.avg), max: n(vit.max), min: n(vit.min), minutes: n(vit.minutes), spo2: n(vit.spo2) };
+    const v = { bpm: n(vit.bpm), avg: n(vit.avg), max: n(vit.max), min: n(vit.min), minutes: n(vit.minutes) };
 
     let messages = (Array.isArray(body.messages) ? body.messages : [])
       .filter(function (m) { return (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim(); })

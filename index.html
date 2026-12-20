@@ -51,7 +51,6 @@
     <nav class="nav">
       <a data-view="dashboard" href="#dashboard"><i class="fa-solid fa-house"></i> Dashboard</a>
       <a data-view="live" href="#live"><i class="fa-solid fa-chart-line"></i> Live Monitoring</a>
-      <a data-view="spo2" href="#spo2"><i class="fa-solid fa-lungs"></i> Blood Oxygen</a>
       <a data-view="daily" href="#daily"><i class="fa-solid fa-chart-column"></i> Daily Overview</a>
       <a data-view="ai" href="#ai"><i class="fa-solid fa-robot"></i> AI Assistant</a>
       <a data-view="forecast" href="#forecast"><i class="fa-solid fa-wand-magic-sparkles"></i> Health Forecast</a>
@@ -119,22 +118,6 @@
             </div>
           </section>
 
-          <section class="card spo-card">
-            <div class="card-head">
-              <h3><i class="fa-solid fa-lungs"></i> Blood Oxygen (SpO₂)</h3>
-              <span class="badge ok js-spo-status"></span>
-            </div>
-            <div class="spo-body">
-              <div class="ring"><svg viewBox="0 0 120 120"><circle class="r-bg" cx="60" cy="60" r="52"/><circle class="r-val js-ring" cx="60" cy="60" r="52"/></svg><div class="r-text"><strong data-k="spo2">97</strong><small>%</small></div></div>
-              <div class="chart-wrap"><canvas id="spoChart" width="600" height="200"></canvas></div>
-            </div>
-            <div class="spo-stats">
-              <div><b><span data-k="spoAvg">97</span>%</b><small>Average</small></div>
-              <div><b><span data-k="spoMax">99</span>%</b><small>Highest</small></div>
-              <div><b><span data-k="spoMin">95</span>%</b><small>Lowest</small></div>
-            </div>
-          </section>
-
           <section class="card">
               <h3><i class="fa-solid fa-bolt"></i> Quick Actions</h3>
               <div class="actions">
@@ -184,7 +167,7 @@
 
           <section class="card fc-teaser">
             <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI Health Forecast</h3>
-            <p class="note">Let the AI study your saved heart-rate and oxygen history and point out possible health risks to watch.</p>
+            <p class="note">Let the AI study your saved heart-rate history and point out possible health risks to watch.</p>
             <a class="btn" href="#forecast">Analyze my history</a>
           </section>
 
@@ -214,33 +197,6 @@
           <div class="live-btns"><button class="btn" data-act="start"><i class="fa-solid fa-play"></i> Start</button><button class="btn" data-act="pause"><i class="fa-solid fa-pause"></i> Pause</button></div>
         </div>
         <canvas id="ecg2" width="1000" height="340"></canvas>
-      </section>
-    </div>
-
-    <!-- ================= BLOOD OXYGEN ================= -->
-    <div class="view" id="v-spo2" hidden>
-      <section class="card">
-        <div class="card-head">
-          <h3><i class="fa-solid fa-lungs"></i> Blood Oxygen (SpO₂)</h3>
-          <div><span class="badge live js-live"></span></div>
-        </div>
-        <div class="spo-top">
-          <div class="ring"><svg viewBox="0 0 120 120"><circle class="r-bg" cx="60" cy="60" r="52"/><circle class="r-val js-ring" cx="60" cy="60" r="52"/></svg><div class="r-text"><strong data-k="spo2">97</strong><small>%</small></div></div>
-          <div>
-            <span class="badge ok js-spo-status"></span>
-            <p class="note">Normal blood oxygen is <b>95–100%</b>. Readings of 90–94% are low. Below 90% needs medical attention.</p>
-          </div>
-        </div>
-        <canvas id="spoChart2" width="1000" height="320"></canvas>
-      </section>
-      <section class="card" style="margin-top:20px">
-        <h3><i class="fa-solid fa-chart-column"></i> Today's Blood Oxygen</h3>
-        <div class="sum sum4">
-          <div><b><span data-k="spo2">97</span>%</b><small>Current</small></div>
-          <div><b><span data-k="spoAvg">97</span>%</b><small>Average</small></div>
-          <div><b><span data-k="spoMax">99</span>%</b><small>Highest</small></div>
-          <div><b><span data-k="spoMin">95</span>%</b><small>Lowest</small></div>
-        </div>
       </section>
     </div>
 
@@ -283,7 +239,7 @@
     <div class="view" id="v-forecast" hidden>
       <section class="card">
         <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI Health Forecast</h3>
-        <p class="note">The AI reads your saved history (heart rate and blood oxygen) and estimates possible health risks. This is guidance only, not a diagnosis.</p>
+        <p class="note">The AI reads your saved history (heart rate) and estimates possible health risks. This is guidance only, not a diagnosis.</p>
         <div class="fc-stats" id="fcStats"></div>
         <div class="fc-form">
           <label>Age <input id="fcAge" type="number" min="1" max="120" placeholder="e.g. 28"></label>
@@ -310,7 +266,7 @@
         <p class="note">A new reading is saved every 5 seconds while the device is sending real readings.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Time</th><th>BPM</th><th>SpO₂</th><th>Status</th></tr></thead>
+            <thead><tr><th>Time</th><th>BPM</th><th>Status</th></tr></thead>
             <tbody id="histBody"></tbody>
           </table>
         </div>
@@ -326,7 +282,6 @@
         <div class="set-row"><label for="setCond">Chronic condition (optional)</label><input id="setCond" maxlength="60" placeholder="None"></div>
         <div class="set-row"><label for="setLow">Normal range: minimum BPM</label><input id="setLow" type="number" min="30" max="100"></div>
         <div class="set-row"><label for="setHigh">Normal range: maximum BPM</label><input id="setHigh" type="number" min="60" max="220"></div>
-        <div class="set-row"><label for="setSpo">Blood oxygen: minimum normal %</label><input id="setSpo" type="number" min="80" max="99"></div>
         <div class="set-row"><label for="setSound">Heartbeat sound</label><input id="setSound" type="checkbox"></div>
         <div class="set-row"><label for="setKey">Gemini API key (for the AI Assistant)</label><span class="key-wrap"><input id="setKey" class="secret" type="text" name="gk" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Paste key here"> <button class="btn" id="testKey" type="button">Test key</button></span></div>
     <div class="set-row"><label>Profile</label><span><button class="btn" id="switchBtn" type="button"><i class="fa-solid fa-right-from-bracket"></i> Switch user</button> <button class="btn btn-danger" id="delBtn" type="button"><i class="fa-solid fa-trash"></i> Delete profile</button></span></div>

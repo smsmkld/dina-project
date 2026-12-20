@@ -11,7 +11,6 @@
   const ITEMS = [
     {t: 'Dashboard', type: 'page', icon: 'house', hash: '#dashboard', kw: 'home main summary heart rate bpm الرئيسية الصفحة نبض ملخص'},
     {t: 'Live Monitoring', type: 'page', icon: 'chart-line', hash: '#live', kw: 'monitor ecg wave graph live realtime المراقبة مباشر موجة رسم'},
-    {t: 'Blood Oxygen', type: 'page', icon: 'lungs', hash: '#spo2', kw: 'oxygen spo2 o2 saturation اكسجين الاكسجين اوكسجين تشبع'},
     {t: 'Daily Overview', type: 'page', icon: 'chart-column', hash: '#daily', kw: 'day today average hourly ملخص اليوم يومي متوسط'},
     {t: 'AI Assistant', type: 'page', icon: 'robot', hash: '#ai', kw: 'chat ask gemini wellbeing help مساعد ذكاء اصطناعي شات اسال'},
     {t: 'Health Forecast', type: 'page', icon: 'wand-magic-sparkles', hash: '#forecast', kw: 'prediction predict risk analyze توقعات تنبؤ خطر تحليل'},
@@ -25,7 +24,6 @@
     {t: 'Chronic condition (optional)', type: 'setting', icon: 'notes-medical', hash: '#settings', focus: '#setCond', kw: 'disease illness diabetes asthma مرض مزمن سكر ضغط ربو'},
     {t: 'Normal range: minimum BPM', type: 'setting', icon: 'heart', hash: '#settings', focus: '#setLow', kw: 'heart rate low limit threshold min نطاق طبيعي نبض اقل حد'},
     {t: 'Normal range: maximum BPM', type: 'setting', icon: 'heart', hash: '#settings', focus: '#setHigh', kw: 'heart rate high limit threshold max نطاق طبيعي نبض اعلى حد'},
-    {t: 'Blood oxygen: minimum normal %', type: 'setting', icon: 'lungs', hash: '#settings', focus: '#setSpo', kw: 'oxygen spo2 limit threshold اكسجين حد اقل نسبه'},
     {t: 'Heartbeat sound', type: 'setting', icon: 'volume-high', hash: '#settings', focus: '#setSound', kw: 'beep audio sound mute volume speaker loud صوت نبض بيب'},
     {t: 'Delete profile', type: 'setting', icon: 'trash', hash: '#settings', focus: '#delBtn', kw: 'remove account حذف الملف مسح حساب'},
 
