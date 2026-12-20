@@ -36,23 +36,8 @@
       stream = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}});
       video.srcObject = stream; await video.play();
       samples = []; okCount = 0; bpm = 0; recent = []; jump = 0; running = true; setMsg('');
-      setTimeout(lockCamera, 3000);                  // let the camera settle, then freeze its auto exposure / white balance
       paintBtn(); requestAnimationFrame(loop);
     } catch (e) { setMsg(T('Camera error:') + ' ' + e.message, true); }
-  }
-  /* Auto exposure and auto white balance make the picture breathe, which looks like a fake pulse. Where the camera allows it, freeze them. */
-  async function lockCamera() {
-    try {
-      const tr = stream && stream.getVideoTracks()[0]; if (!tr || !tr.getCapabilities) return;
-      const cap = tr.getCapabilities(), adv = {};
-      if (cap.exposureMode && cap.exposureMode.indexOf('manual') >= 0) adv.exposureMode = 'manual';
-      if (cap.whiteBalanceMode && cap.whiteBalanceMode.indexOf('manual') >= 0) adv.whiteBalanceMode = 'manual';
-      if (cap.focusMode && cap.focusMode.indexOf('manual') >= 0) adv.focusMode = 'manual';
-      const st = tr.getSettings ? tr.getSettings() : {};
-      if (adv.exposureMode && st.exposureTime) adv.exposureTime = st.exposureTime;
-      if (adv.whiteBalanceMode && st.colorTemperature) adv.colorTemperature = st.colorTemperature;
-      if (Object.keys(adv).length) await tr.applyConstraints({advanced: [adv]});
-    } catch (e) { /* not supported on this camera: nothing to do */ }
   }
   function stop() {
     running = false;
