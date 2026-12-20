@@ -226,6 +226,31 @@ html[dir=rtl] .chatform button i{transform:scaleX(-1)}
 .hands{flex:none;font-size:2.4rem;color:var(--coral)}
 .fc-teaser .btn{margin-top:4px}
 
+/* ---------- camera heart rate ---------- */
+.cam-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+#camView{width:100%;height:auto;border-radius:var(--r-tile);background:#000;display:block;margin:14px 0 4px}
+.cam-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn.on{background:var(--coral)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--paper)}
+.cam-mon{--text:var(--on-monitor);--text-2:var(--on-monitor-2);--line:#18444F;color:var(--on-monitor);border-color:#12363F;background:radial-gradient(900px 420px at 15% 0%,#124350 0%,transparent 65%),var(--monitor)}
+.cam-mon h3 > i{color:var(--coral)}
+.cam-mon h4{margin:18px 0 8px;font-size:.95rem;color:var(--on-monitor-2);font-weight:600}
+.cam-mon canvas{width:100%;height:auto;border-radius:var(--r-tile);display:block}
+.cam-mon .big-num{margin:8px 0 10px}
+.cam-mon .big-num strong[data-k=ok]{color:#7BE3B8}
+.cam-mon .big-num strong[data-k=bad]{color:#FF8D99}
+.cam-status{padding:10px 14px;border-radius:var(--r-ctl);background:rgba(255,255,255,.08);text-align:center;font-weight:600}
+.cam-status[data-k=ok]{background:rgba(52,211,153,.16);color:#7BE3B8}
+.cam-status[data-k=bad]{background:rgba(255,107,123,.18);color:#FF9AA5}
+.cam-dbg{font-size:.76rem;color:var(--on-monitor-2);text-align:center;margin:8px 0 0;direction:ltr;min-height:1.1em}
+.cam-mon .sum{background:#18444F;border-color:#18444F}
+.cam-mon .sum > div{background:#0E3540}
+.cam-mon .sum b{color:#fff}
+.cam-stats{grid-template-columns:repeat(3,1fr)}
+#v-camera .conn-note{color:var(--text-2);margin:8px 0 0}
+#v-camera .conn-note.err{color:#C0392B}
+
 /* ---------- live / history ---------- */
 .live-top{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-bottom:14px}
 .big-num{display:flex;align-items:baseline;gap:10px}
@@ -321,6 +346,7 @@ html[dir=rtl] .lg-lang{margin:0 auto 6px 0}
 
 /* ---------- responsive ---------- */
 @media (max-width:1180px){
+  .cam-grid{grid-template-columns:1fr}
   .grid{grid-template-columns:1fr}
   .hr-body{grid-template-columns:1fr;justify-items:center}
   .hr-body .chart-wrap{width:100%}

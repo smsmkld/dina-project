@@ -10,6 +10,7 @@
   /* page: opens a page.   setting: opens Settings (or another page) and highlights the control.   action: does something. */
   const ITEMS = [
     {t: 'Dashboard', type: 'page', icon: 'house', hash: '#dashboard', kw: 'home main summary heart rate bpm الرئيسية الصفحة نبض ملخص'},
+    {t: 'Camera Heart Rate', type: 'page', icon: 'camera', hash: '#camera', kw: 'camera webcam forehead rppg face video no sensor كاميرا الكاميرا جبهة وش نبض بالكاميرا'},
     {t: 'Live Monitoring', type: 'page', icon: 'chart-line', hash: '#live', kw: 'monitor ecg wave graph live realtime المراقبة مباشر موجة رسم'},
     {t: 'Daily Overview', type: 'page', icon: 'chart-column', hash: '#daily', kw: 'day today average hourly ملخص اليوم يومي متوسط'},
     {t: 'AI Assistant', type: 'page', icon: 'robot', hash: '#ai', kw: 'chat ask gemini wellbeing help مساعد ذكاء اصطناعي شات اسال'},

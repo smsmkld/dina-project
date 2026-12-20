@@ -51,6 +51,7 @@
     <nav class="nav">
       <a data-view="dashboard" href="#dashboard"><i class="fa-solid fa-house"></i> Dashboard</a>
       <a data-view="live" href="#live"><i class="fa-solid fa-chart-line"></i> Live Monitoring</a>
+      <a data-view="camera" href="#camera"><i class="fa-solid fa-camera"></i> Camera Heart Rate</a>
       <a data-view="daily" href="#daily"><i class="fa-solid fa-chart-column"></i> Daily Overview</a>
       <a data-view="ai" href="#ai"><i class="fa-solid fa-robot"></i> AI Assistant</a>
       <a data-view="forecast" href="#forecast"><i class="fa-solid fa-wand-magic-sparkles"></i> Health Forecast</a>
@@ -198,6 +199,39 @@
         </div>
         <canvas id="ecg2" width="1000" height="340"></canvas>
       </section>
+    </div>
+
+    <!-- ================= CAMERA HEART RATE ================= -->
+    <div class="view" id="v-camera" hidden>
+      <div class="cam-grid">
+        <section class="card">
+          <h3><i class="fa-solid fa-camera"></i> Camera Heart Rate</h3>
+          <p class="note">No sensor needed: the camera watches the skin of your forehead. With every heartbeat the skin colour changes very slightly, and the page turns that into beats per minute. The video stays on your device and is never uploaded.</p>
+          <canvas id="camView" width="640" height="480"></canvas>
+          <p class="note">Keep your forehead inside the GREEN box. The BLUE box (top-left) must see only the wall behind you, not your face. Stay still with steady light.</p>
+          <div class="cam-btns">
+            <button class="btn" id="camStart" type="button"><i class="fa-solid fa-video"></i> <span>Start Camera</span></button>
+            <button class="btn ghost" id="camSend" type="button"><i class="fa-solid fa-plug"></i> <span>Send to display Arduino</span></button>
+          </div>
+          <p class="note" id="camSer">Display Arduino: not connected (optional)</p>
+          <p class="conn-note" id="camNote" hidden></p>
+        </section>
+        <section class="card cam-mon">
+          <h3><i class="fa-solid fa-heart-pulse"></i> Heart rate from the camera</h3>
+          <div class="big-num"><strong id="camBpm">--</strong><small>BPM</small></div>
+          <div class="cam-status" id="camStatus">Waiting...</div>
+          <p class="cam-dbg" id="camDbg"></p>
+          <div class="sum cam-stats">
+            <div><b id="camMin">--</b><small>Min</small></div>
+            <div><b id="camAvg">--</b><small>Avg</small></div>
+            <div><b id="camMax">--</b><small>Max</small></div>
+          </div>
+          <h4>Filtered pulse signal</h4>
+          <canvas id="camSig" width="600" height="150"></canvas>
+          <h4>BPM history</h4>
+          <canvas id="camHist" width="600" height="150"></canvas>
+        </section>
+      </div>
     </div>
 
     <!-- ================= DAILY OVERVIEW ================= -->

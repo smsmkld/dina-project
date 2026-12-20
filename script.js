@@ -101,7 +101,7 @@ function setSound(v){
 all('.js-sound').forEach(b => b.onclick = () => setSound(!sound));
 
 /* ===== Router: sidebar links switch pages ===== */
-const views = ['dashboard', 'live', 'daily', 'ai', 'forecast', 'history', 'settings'];
+const views = ['dashboard', 'live', 'camera', 'daily', 'ai', 'forecast', 'history', 'settings'];
 let current = 'dashboard';
 function route(){
   const h = location.hash.slice(1);
@@ -664,3 +664,6 @@ requestAnimationFrame(loop);
 
 /* ===== Arduino (USB) lives in arduino.js; it loads after the app and uses feed() / setSource() ===== */
 (function(){ const a = document.createElement('script'); a.src = 'arduino.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(a); })();
+
+/* ===== Camera heart rate (forehead, rPPG) lives in camera.js; it loads after the app ===== */
+(function(){ const c = document.createElement('script'); c.src = 'camera.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(c); })();
