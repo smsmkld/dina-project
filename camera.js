@@ -13,13 +13,13 @@
   const hist = $('camHist'), hx = hist.getContext('2d');
   const video = document.createElement('video'); video.playsInline = true; video.muted = true;
 
-  const FS = 30, WIN = 10, LOW = 0.7, HIGH = 3.0;
-  const AMP_MIN = 0.05;       // minimum pulse strength in the forehead box (flat line = nothing there)
+  const FS = 30, WIN = 12, LOW = 0.7, HIGH = 3.0;
+  const AMP_MIN = 0.0004;     // minimum pulse strength (relative to the brightness) in the forehead box; flat line = nothing there
   const QUALITY_MIN = 0.30;   // minimum sharpness of the spectral peak (0..1)
   const LEAK_MAX = 0.30;      // max (background power / forehead power) at the pulse frequency: high = room light, not a pulse
   const LOCK_COUNT = 3;       // good readings in a row before a number is shown
 
-  let samples = [], bpm = 0, history = [], lastCalc = 0, filtered = [], running = false, stream = null;
+  let samples = [], bpm = 0, recent = [], jump = 0, history = [], lastCalc = 0, filtered = [], running = false, stream = null;
   let writer = null, serPort = null, okCount = 0;
   const RX = 240, RY = 70, RW = 160, RH = 60;     // forehead box (centred)
   const FX = 20, FY = 20, FW = 120, FH = 60;      // background reference box
@@ -35,14 +35,29 @@
     try {
       stream = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}});
       video.srcObject = stream; await video.play();
-      samples = []; okCount = 0; bpm = 0; running = true; setMsg('');
+      samples = []; okCount = 0; bpm = 0; recent = []; jump = 0; running = true; setMsg('');
+      setTimeout(lockCamera, 3000);                  // let the camera settle, then freeze its auto exposure / white balance
       paintBtn(); requestAnimationFrame(loop);
     } catch (e) { setMsg(T('Camera error:') + ' ' + e.message, true); }
+  }
+  /* Auto exposure and auto white balance make the picture breathe, which looks like a fake pulse. Where the camera allows it, freeze them. */
+  async function lockCamera() {
+    try {
+      const tr = stream && stream.getVideoTracks()[0]; if (!tr || !tr.getCapabilities) return;
+      const cap = tr.getCapabilities(), adv = {};
+      if (cap.exposureMode && cap.exposureMode.indexOf('manual') >= 0) adv.exposureMode = 'manual';
+      if (cap.whiteBalanceMode && cap.whiteBalanceMode.indexOf('manual') >= 0) adv.whiteBalanceMode = 'manual';
+      if (cap.focusMode && cap.focusMode.indexOf('manual') >= 0) adv.focusMode = 'manual';
+      const st = tr.getSettings ? tr.getSettings() : {};
+      if (adv.exposureMode && st.exposureTime) adv.exposureTime = st.exposureTime;
+      if (adv.whiteBalanceMode && st.colorTemperature) adv.colorTemperature = st.colorTemperature;
+      if (Object.keys(adv).length) await tr.applyConstraints({advanced: [adv]});
+    } catch (e) { /* not supported on this camera: nothing to do */ }
   }
   function stop() {
     running = false;
     if (stream) stream.getTracks().forEach(t => t.stop());
-    stream = null; samples = []; okCount = 0; bpm = 0; filtered = [];
+    stream = null; samples = []; okCount = 0; bpm = 0; recent = []; jump = 0; filtered = [];
     $('camBpm').textContent = '--'; $('camBpm').dataset.k = '';
     setStatus('Waiting...');
     cx.clearRect(0, 0, cam.width, cam.height);
@@ -97,36 +112,83 @@
     return P;
   }
 
+  /* ---- signal analysis (pure function, also used by the tests) ----
+   * What makes a camera pulse unstable, and what we do about it:
+   *  1) The camera changes exposure / white balance / the room light flickers  -> divide by the mean (AC/DC) and subtract what the
+   *     background box sees (it only contains this common "light" wobble, not the pulse).
+   *  2) A head movement makes a big spike                                      -> clip the signal at 3 standard deviations.
+   *  3) The spectrum has several peaks (noise, the 2nd harmonic)               -> prefer the peak closest to the last good BPM.
+   *  4) One bad second changes the number a lot                                -> a jump of more than 15 BPM must repeat 3 times to be accepted,
+   *                                                                               and the shown number is the median of the last readings. */
+  function analyse(samples, prevBpm) {
+    const v = resample(samples, 'v'), r = resample(samples, 'rv');
+    const mean = a => a.reduce((p, q) => p + q, 0) / a.length;
+    const mv = mean(v), mr = mean(r);
+    const nv = v.map(x => x / mv - 1), nr = r.map(x => x / mr - 1);
+    // remove slow drift from both, then remove the light wobble shared with the background box
+    const detr = a => { const tr = ma(a, FS * 1.5); return a.map((x, i) => x - tr[i]); };
+    const dv = detr(nv), dr = detr(nr);
+    let cov = 0, vr = 0;
+    for (let i = 0; i < dv.length; i++) { cov += dv[i] * dr[i]; vr += dr[i] * dr[i]; }
+    const beta = vr > 1e-12 ? Math.max(0, Math.min(1.2, cov / vr)) : 0;
+    let x = dv.map((a, i) => a - beta * dr[i]);
+    x = ma(ma(x, 3), 3).slice(FS);                                     // gentle low-pass, drop warm-up
+    const hr = ma(ma(dr, 3), 3).slice(FS);
+    const m0 = mean(x), sd = Math.sqrt(mean(x.map(a => (a - m0) * (a - m0)))) || 1e-9;
+    const clipped = x.map(a => Math.max(m0 - 3 * sd, Math.min(m0 + 3 * sd, a)));   // tame head-movement spikes
+    const P = spectrum(hann(clipped)), Q = spectrum(hann(hr));
+    let best = 0, bf = 0, tot = 0;
+    P.forEach(([f, p]) => { tot += p; if (p > best) { best = p; bf = f; } });
+    // candidate peaks: local maxima that are at least 40% as strong as the best one
+    const cands = [];
+    for (let k = 2; k < P.length - 2; k++) {
+      const p = P[k][1];
+      if (p >= P[k - 1][1] && p >= P[k + 1][1] && p >= P[k - 2][1] && p >= P[k + 2][1] && p >= 0.4 * best) cands.push(P[k][0]);
+    }
+    let pf = bf;
+    if (prevBpm) {                                                      // stay near the last good value when there is a clear choice
+      const near = cands.filter(f => Math.abs(f * 60 - prevBpm) <= 12);
+      if (near.length) pf = near.reduce((a, b) => Math.abs(a * 60 - prevBpm) < Math.abs(b * 60 - prevBpm) ? a : b);
+    } else {                                                            // first reading: avoid locking on the 2nd harmonic
+      const half = cands.find(f => Math.abs(f - bf / 2) <= 0.06 && f >= LOW);
+      if (half) { const ph = P.find(([f]) => Math.abs(f - half) < 0.006)[1]; if (ph >= 0.6 * best) pf = half; }
+    }
+    let near = 0, nearRef = 0;
+    P.forEach(([f, p], i) => { if (Math.abs(f - pf) <= 0.1) { near += p; nearRef += Q[i][1]; } });
+    const quality = tot > 0 ? near / tot : 0, leak = near > 0 ? nearRef / near : 1;
+    return {nb: pf * 60, quality, leak, amp: sd, beta, sig: x};
+  }
+
   function noReading(msg) {
-    bpm = 0; okCount = 0;
+    bpm = 0; okCount = 0; recent.length = 0; jump = 0;
     $('camBpm').textContent = '--'; $('camBpm').dataset.k = '';
     setStatus(msg);
     draw(sx, sig, filtered, '#FF6B7B', null);
   }
+  const median = a => { const b = a.slice().sort((p, q) => p - q), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   function compute() {
     if (resample(samples, 'v').length < FS * 6) return;
-    const hp = prep('v'), hr = prep('rv'); filtered = hp;
-    const N = hp.length, P = spectrum(hann(hp)), Q = spectrum(hann(hr));
-    let best = 0, bf = 0, tot = 0;
-    P.forEach(([f, p]) => { tot += p; if (p > best) { best = p; bf = f; } });
-    let near = 0, nearRef = 0;
-    P.forEach(([f, p], i) => { if (Math.abs(f - bf) <= 0.1) { near += p; nearRef += Q[i][1]; } });
-    const quality = tot > 0 ? near / tot : 0, leak = near > 0 ? nearRef / near : 1;
-    const mean = hp.reduce((a, c) => a + c, 0) / N, amp = Math.sqrt(hp.reduce((a, c) => a + (c - mean) * (c - mean), 0) / N);
-    $('camDbg').textContent = 'amp ' + amp.toFixed(3) + ' (min ' + AMP_MIN + ') | quality ' + quality.toFixed(2) + ' (min ' + QUALITY_MIN + ') | leak ' + leak.toFixed(2) + ' (max ' + LEAK_MAX + ')';
-    if (amp < AMP_MIN) return noReading('No pulse signal (flat)');
-    if (leak > LEAK_MAX) return noReading('Room light / no skin - not a pulse');
-    if (quality < QUALITY_MIN) return noReading('Signal poor - keep still');
+    const A = analyse(samples, bpm || 0);
+    filtered = A.sig || [];
+    $('camDbg').textContent = 'amp ' + (A.amp * 100).toFixed(2) + '% (min ' + (AMP_MIN * 100).toFixed(2) + '%) | quality ' + A.quality.toFixed(2) + ' (min ' + QUALITY_MIN + ') | leak ' + A.leak.toFixed(2) + ' (max ' + LEAK_MAX + ')';
+    if (A.amp < AMP_MIN) return noReading('No pulse signal (flat)');
+    if (A.leak > LEAK_MAX) return noReading('Room light / no skin - not a pulse');
+    if (A.quality < QUALITY_MIN) return noReading('Signal poor - keep still');
     okCount++;
     if (okCount < LOCK_COUNT) { setStatus(T('Locking on pulse...') + ' ' + okCount + '/' + LOCK_COUNT); draw(sx, sig, filtered, '#FF6B7B', null); return; }
-    const nb = bf * 60;
-    bpm = bpm ? 0.7 * bpm + 0.3 * nb : nb;
-    history.push(Math.round(bpm)); if (history.length > 60) history.shift();
-    updateUI();
-    if (writer) writer.write(new TextEncoder().encode(Math.round(bpm) + '\n')).catch(() => {});
+    const nb = A.nb;
+    if (bpm && Math.abs(nb - bpm) > 15) {                              // a sudden big jump must repeat before we believe it
+      if (++jump < 3) { draw(sx, sig, filtered, '#FF6B7B', null); return; }
+      bpm = nb; recent.length = 0;
+    } else { jump = 0; bpm = bpm ? 0.8 * bpm + 0.2 * nb : nb; }
+    recent.push(bpm); if (recent.length > 5) recent.shift();
+    const shown = Math.round(median(recent));
+    history.push(shown); if (history.length > 60) history.shift();
+    updateUI(shown);
+    if (writer) writer.write(new TextEncoder().encode(shown + '\n')).catch(() => {});
   }
-  function updateUI() {
-    const b = Math.round(bpm), good = b >= 60 && b <= 100;
+  function updateUI(b) {
+    const good = b >= 60 && b <= 100;
     $('camBpm').textContent = b; $('camBpm').dataset.k = good ? 'ok' : 'bad';
     setStatus(good ? 'Normal' : (b > 100 ? 'ALERT: Tachycardia (high)' : 'ALERT: Bradycardia (low)'), good ? 'ok' : 'bad');
     $('camMin').textContent = Math.min(...history); $('camMax').textContent = Math.max(...history);
@@ -163,6 +225,7 @@
     requestAnimationFrame(loop);
   }
 
+  window.PCCam = {analyse};
   window.addEventListener('hashchange', () => { if (running && location.hash !== '#camera') stop(); });   // never leave the camera on in the background
   window.addEventListener('pagehide', () => { if (running) stop(); });
   draw(sx, sig, [], '#FF6B7B', null); draw(hx, hist, [], '#7BE3B8', [60, 100]);
