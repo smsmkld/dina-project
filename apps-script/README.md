@@ -1,4 +1,4 @@
-# PulseCare accounts on Google Sheets (Apps Script)
+# PulseCore accounts on Google Sheets (Apps Script)
 
 1. New Google Sheet -> **Extensions -> Apps Script**.
 2. Paste `Code.gs` (replace everything), save.

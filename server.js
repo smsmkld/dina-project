@@ -1,4 +1,4 @@
-// PulseCare backend: serves the site + a /api/chat endpoint that talks to Google Gemini (free tier).
+// PulseCore backend: serves the site + a /api/chat endpoint that talks to Google Gemini (free tier).
 // It tries several Gemini models automatically, so you never have to test them by hand.
 // Run with start.bat, then open http://localhost:3000
 const http = require('http');
@@ -18,7 +18,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
 
 function buildSystem(v, p, lang, voice) {
   return [
-    'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
+    'You are the AI Wellbeing Assistant inside PulseCore, a smart heart-monitor web app (ESP32 sensor).',
     p ? 'User profile: name ' + p.name + ', age ' + p.age + ', chronic condition: ' + (p.condition || 'none reported') + '. Take the age and condition into account.' : '',
     lang === 'ar' ? 'The app interface language is Arabic (Egyptian dialect). Reply in the language the user writes in; if unsure, use Arabic.' : '',
     voice ? 'VOICE MODE: the user is talking to you by voice and may be unable to type or read. Your answer will be read aloud by a text-to-speech voice. Reply in the same language the user just spoke. If the user spoke Arabic, answer in natural, friendly Egyptian colloquial Arabic (عامية مصرية) with simple everyday words, and write EVERY word with full Arabic diacritics (tashkeel: fatha, damma, kasra, sukun, shadda, tanwin) so the voice pronounces it correctly. If the user spoke English, answer in simple natural English. Keep it to 1 to 3 short, calm sentences. No lists, markdown, emojis, links or numbers written as symbols.' : '',
@@ -149,4 +149,4 @@ http.createServer(function (req, res) {
     return fs.createReadStream(path.join(__dirname, file)).pipe(res);
   }
   res.writeHead(404); res.end('Not found');
-}).listen(PORT, function () { console.log('PulseCare running at http://localhost:' + PORT); });
+}).listen(PORT, function () { console.log('PulseCore running at http://localhost:' + PORT); });

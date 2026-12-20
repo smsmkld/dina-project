@@ -187,7 +187,7 @@ let notes = [];
 try { notes = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); } catch (e) {}
 function saveNotes(){ try { localStorage.setItem(NOTES_KEY, JSON.stringify(notes.slice(0, 50))); } catch (e) {} }
 const NOTE_TEXT = {   // kind -> [icon, level, title, text with {placeholders}]
-  welcome:  ['fa-heart-pulse', 'ok',   'Welcome to PulseCare', "Monitoring is on. We'll alert you here if a reading goes out of range."],
+  welcome:  ['fa-heart-pulse', 'ok',   'Welcome to PulseCore', "Monitoring is on. We'll alert you here if a reading goes out of range."],
   bpm_high: ['fa-heart-circle-exclamation', 'warn', 'High heart rate', 'Your heart rate reached {v} BPM, above your normal range ({low}-{high}). Sit down and breathe slowly.'],
   bpm_low:  ['fa-heart-circle-exclamation', 'warn', 'Low heart rate', 'Your heart rate dropped to {v} BPM, below your normal range ({low}-{high}).'],
   bpm_ok:   ['fa-heart-circle-check', 'ok', 'Heart rate back to normal', 'Your heart rate is {v} BPM again.'],
@@ -312,6 +312,13 @@ function renderHistory(){
     return '<tr><td>' + r.time + '</td><td><b>' + r.bpm + '</b></td><td>' + r.spo2 + '%</td><td>' + (ok && r.spo2 >= S.spoLow ? '<i class="fa-solid fa-circle-check"></i> ' + T('Normal') : '<i class="fa-solid fa-triangle-exclamation"></i> ' + T('Out of range')) + '</td></tr>';
   }).join('') || '<tr><td colspan="4">' + T('No readings yet.') + '</td></tr>';
 }
+$('clearHist').onclick = () => {
+  if (!log.length){ renderHistory(); return; }
+  if (!confirm(T('Delete all saved readings of this profile? This cannot be undone.'))) return;
+  log.length = 0;
+  try { localStorage.setItem('pulsecare_log' + PC.ns, '[]'); } catch (e) {}
+  renderHistory(); renderFcStats();
+};
 setInterval(() => {
   if (!running || devState !== 'live') return;                     // history only records REAL readings (finger on the sensor), never demo numbers
   log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2)});
@@ -372,7 +379,7 @@ function profileLine(){
 }
 function systemPrompt(v){
   return [
-    'You are the AI Wellbeing Assistant inside PulseCare, a smart heart-monitor web app (ESP32 sensor).',
+    'You are the AI Wellbeing Assistant inside PulseCore, a smart heart-monitor web app (ESP32 sensor).',
     profileLine(),
     (window.PCVoice && window.PCVoice.short()) ? 'VOICE MODE: the user is talking to you by voice and may be unable to type or read. Your answer will be read aloud by a text-to-speech voice. Reply in the same language the user just spoke. If the user spoke Arabic, answer in natural, friendly Egyptian colloquial Arabic (عامية مصرية) with simple everyday words, and write EVERY word with full Arabic diacritics (tashkeel: fatha, damma, kasra, sukun, shadda, tanwin) so the voice pronounces it correctly. If the user spoke English, answer in simple natural English. Keep it to 1 to 3 short, calm sentences. No lists, markdown, emojis, links or numbers written as symbols.' : '',
     'The app interface language is ' + (window.I18N && window.I18N.ar ? 'Arabic (Egyptian dialect)' : 'English') + '. Reply in the language the user writes in; if unsure, use the interface language.',
@@ -548,7 +555,7 @@ async function runForecast(){
   const lang = $('fcLang').value, age = $('fcAge').value.trim(), notes = $('fcNotes').value.trim();
   btn.disabled = true; msg.textContent = ' ' + T('Analyzing your history...');
   const prompt = [
-    'You are a careful health-insights assistant inside PulseCare, a heart-rate and blood-oxygen (SpO2) monitoring app.',
+    'You are a careful health-insights assistant inside PulseCore, a heart-rate and blood-oxygen (SpO2) monitoring app.',
     'Based ONLY on the user data below, estimate what health risks the person might face if these patterns continue, and which conditions are worth discussing with a doctor.',
     'Rules: you are not a doctor and cannot diagnose; use cautious wording such as "may", "could", "worth checking". Do not invent data. If the readings look normal, say so and keep riskLevel "low". If values are dangerous (for example SpO2 below 90% or very abnormal heart rate), set riskLevel "high" and say to seek medical care.',
     'Heart-rate and SpO2 values from a wearable sensor can be inaccurate, so mention that when it matters.',

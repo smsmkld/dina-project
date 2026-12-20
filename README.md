@@ -1,4 +1,4 @@
-# PulseCare — Smart Heart Monitor
+# PulseCore — Smart Heart Monitor
 
 لوحة تحكم ويب لمراقبة ضربات القلب (ESP32) مع مساعد ذكي للصحة والراحة النفسية يعمل بـ Google Gemini.
 

@@ -1,4 +1,4 @@
-/* PulseCare voice: talk instead of typing.
+/* PulseCore voice: talk instead of typing.
  *  - Mic button in the chat boxes (dictation, sends automatically when you stop talking)
  *  - "Read replies aloud" toggle
  *  - Voice call: hands-free loop  listen -> assistant thinks -> assistant speaks -> listen ...

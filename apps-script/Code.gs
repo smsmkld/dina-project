@@ -1,5 +1,5 @@
 /**
- * PulseCare - قاعدة بيانات على Google Sheets + API للتسجيل والدخول (Apps Script Web App)
+ * PulseCore - قاعدة بيانات على Google Sheets + API للتسجيل والدخول (Apps Script Web App)
  *
  * الخطوات:
  *  1) افتحي الشيت > Extensions > Apps Script، والصقي الكود ده مكان أي كود موجود.
@@ -53,7 +53,7 @@ function prepareSheet_(ss, name, headers, color) {
 
 // ---------------- نقطة الدخول ----------------
 function doGet() {
-  return out_({ ok: true, app: 'PulseCare', message: 'API is running' });
+  return out_({ ok: true, app: 'PulseCore', message: 'API is running' });
 }
 
 function doPost(e) {

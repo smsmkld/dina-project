@@ -1,4 +1,4 @@
-/* PulseCare + Arduino (USB cable).
+/* PulseCore + Arduino (USB cable).
  * The Arduino prints the heart rate as a number on every line (9600 baud), for example:   72
  * This file reads those lines in the browser (Web Serial: Chrome / Edge on a computer) and hands the
  * numbers to script.js, so the gauge, chart, alerts, history, forecast and assistant use the real heart rate. */

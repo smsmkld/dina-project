@@ -1,4 +1,4 @@
-/* PulseCare language switch (English / Arabic).
+/* PulseCore language switch (English / Arabic).
  * The chosen language is saved in this browser; switching reloads the page.
  * Static text is translated once from the dictionary below (keys are the English texts);
  * script.js / login.js call I18N.t('English text') for text they create. */
@@ -9,7 +9,7 @@
 
   const D = {
     /* login */
-    'Welcome to PulseCare': 'أهلاً بك في PulseCare',
+    'Welcome to PulseCore': 'أهلاً بك في PulseCore',
     'Create your profile to start. Your readings stay on this device.': 'أنشئ ملفك الشخصي للبدء. قراءاتك تبقى على هذا الجهاز.',
     'Sign in': 'تسجيل الدخول', 'Sign up': 'إنشاء حساب', 'Create account': 'إنشاء الحساب',
     'Username': 'اسم المستخدم', 'Password': 'كلمة المرور', 'Your name': 'اسمك', 'Age': 'السن',
@@ -38,7 +38,7 @@
     'Server error, please try again.': 'خطأ في الخادم، حاول مرة أخرى.',
     'Unknown action.': 'إجراء غير معروف.',
     /* shell */
-    'PulseCare': 'PulseCare', 'Smart Heart Monitor': 'مراقب القلب الذكي',
+    'PulseCore': 'PulseCore', 'Smart Heart Monitor': 'مراقب القلب الذكي',
     'Dashboard': 'الرئيسية', 'Live Monitoring': 'المراقبة المباشرة', 'Blood Oxygen': 'الأكسجين في الدم',
     'Daily Overview': 'ملخص اليوم', 'AI Assistant': 'المساعد الذكي', 'Health Forecast': 'التوقعات الصحية',
     'History': 'السجل', 'Settings': 'الإعدادات', 'Your Heart...': 'قلبك...', 'Our Care': 'رعايتنا',
@@ -83,7 +83,7 @@
     'The analysis took too long. Please try again.': 'استغرق التحليل وقتًا طويلًا. حاول مرة أخرى.',
     'The AI sent an unreadable answer. Please press Analyze again.': 'أرسل الذكاء الاصطناعي ردًا غير مقروء. اضغط «حلّل سجلي» مرة أخرى.',
     /* history */
-    'A new reading is saved every 5 seconds while monitoring is running.': 'تُحفظ قراءة جديدة كل 5 ثوانٍ أثناء المراقبة.',
+    'A new reading is saved every 5 seconds while the device is sending real readings.': 'تُحفظ قراءة جديدة كل 5 ثوانٍ أثناء وصول قراءات حقيقية من الجهاز.',
     'Time': 'الوقت', 'SpO₂': 'SpO₂', 'Status': 'الحالة', 'Out of range': 'خارج المعدل', 'No readings yet.': 'لا توجد قراءات بعد.',
     /* settings */
     'Chronic condition (optional)': 'مرض مزمن (اختياري)',
@@ -109,6 +109,8 @@
     'Too many requests or the free quota is used up. Wait a minute and try again.': 'طلبات كثيرة أو انتهت الحصة المجانية. انتظر دقيقة وحاول مرة أخرى.',
     'The assistant took too long. Please try again.': 'استغرق المساعد وقتًا طويلًا. حاول مرة أخرى.',
     'Request failed': 'فشل الطلب', 'Empty reply': 'رد فارغ',
+    'Clear history': 'مسح السجل',
+    'Delete all saved readings of this profile? This cannot be undone.': 'حذف كل القراءات المحفوظة لهذا الملف؟ لا يمكن التراجع عن ذلك.',
     /* arduino */
     'Connect Arduino': 'توصيل Arduino', 'Disconnect Arduino': 'فصل Arduino',
     'Demo data': 'بيانات تجريبية', 'Arduino connected': 'Arduino متصل', 'Waiting for the Arduino': 'في انتظار Arduino',
@@ -143,7 +145,7 @@
     /* notifications */
     'Mark all as read': 'تعليم الكل كمقروء', 'Clear all': 'مسح الكل', 'No notifications yet': 'لا توجد إشعارات بعد',
     'Just now': 'الآن', '{n} min ago': 'منذ {n} د',
-    'Welcome to PulseCare': 'أهلاً بك في PulseCare',
+    'Welcome to PulseCore': 'أهلاً بك في PulseCore',
     "Monitoring is on. We'll alert you here if a reading goes out of range.": 'المراقبة تعمل. سننبهك هنا إذا خرجت أي قراءة عن المعدل الطبيعي.',
     'High heart rate': 'ارتفاع في ضربات القلب',
     'Your heart rate reached {v} BPM, above your normal range ({low}-{high}). Sit down and breathe slowly.': 'وصل نبضك إلى {v} نبضة/د، أعلى من معدلك الطبيعي ({low}-{high}). اجلس وتنفّس ببطء.',

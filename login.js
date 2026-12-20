@@ -1,4 +1,4 @@
-/* PulseCare profiles.
+/* PulseCore profiles.
  * - config.js PULSECARE_AUTH empty  -> simple local profiles stored in this browser (no password).
  * - PULSECARE_AUTH set              -> real accounts (sign in / sign up) kept in a Google Sheet via Apps Script. */
 (function () {
