@@ -313,7 +313,7 @@ function renderHistory(){
   }).join('') || '<tr><td colspan="4">' + T('No readings yet.') + '</td></tr>';
 }
 setInterval(() => {
-  if (!running || devState === 'waiting') return;                  // nothing real to record while the Arduino has no pulse
+  if (!running || devState !== 'live') return;                     // history only records REAL readings (finger on the sensor), never demo numbers
   log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2)});
   if (log.length > 2000) log.splice(0, log.length - 2000);
   try { localStorage.setItem('pulsecare_log' + PC.ns, JSON.stringify(log)); } catch (e) {}
