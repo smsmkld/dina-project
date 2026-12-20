@@ -708,5 +708,8 @@ requestAnimationFrame(loop);
 /* ===== Voice (dictation + voice call) lives in voice.js; it is optional and loads after the app ===== */
 (function(){ const v = document.createElement('script'); v.src = 'voice.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(v); })();
 
+/* ===== Search box (top bar) lives in search.js ===== */
+(function(){ const q = document.createElement('script'); q.src = 'search.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(q); })();
+
 /* ===== Arduino (USB) lives in arduino.js; it loads after the app and uses feed() / setSource() ===== */
 (function(){ const a = document.createElement('script'); a.src = 'arduino.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(a); })();

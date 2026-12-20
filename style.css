@@ -462,3 +462,17 @@ body.in-call{overflow:hidden}
 .esp[data-state=waiting] .dot{background:#E59A1B;animation:blink 1.2s ease-in-out infinite}
 .esp[data-state=demo] .dot{background:#9AB1B6;animation:none}
 @media (max-width:560px){.hr-card .card-head{flex-wrap:wrap}}
+
+/* ---------- search box results ---------- */
+.search-panel{position:fixed;z-index:70;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 22px 56px rgba(15,47,56,.22);padding:6px;max-height:min(70vh,430px);overflow-y:auto;animation:pop .16s var(--ease)}
+.sp-item{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:12px;cursor:pointer}
+.sp-item.on{background:var(--paper)}
+.sp-ico{flex:none;width:32px;height:32px;border-radius:10px;background:var(--line-soft);color:var(--text-2);display:grid;place-items:center;font-size:.85rem}
+.sp-item.on .sp-ico{background:var(--ink);color:#fff}
+.sp-t{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-tag{flex:none;font-size:.72rem;color:var(--text-2);background:var(--line-soft);border-radius:99px;padding:1px 9px}
+.sp-item.ask{margin-top:3px;border-top:1px solid var(--line-soft);border-radius:0 0 12px 12px}
+.sp-item.ask .sp-ico{background:var(--coral-soft);color:var(--coral)}
+.sp-none{padding:12px 12px 6px;color:var(--text-2);font-size:.9rem}
+.flash{animation:flash 1.7s ease}
+@keyframes flash{0%,100%{box-shadow:0 0 0 0 rgba(27,154,214,0)}25%,70%{box-shadow:0 0 0 4px rgba(27,154,214,.45);border-radius:var(--r-ctl)}}

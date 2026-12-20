@@ -43,7 +43,10 @@
     'Daily Overview': 'ملخص اليوم', 'AI Assistant': 'المساعد الذكي', 'Health Forecast': 'التوقعات الصحية',
     'History': 'السجل', 'Settings': 'الإعدادات', 'Your Heart...': 'قلبك...', 'Our Care': 'رعايتنا',
     'ESP32 Connected': 'ESP32 متصل', 'Last Sync:': 'آخر مزامنة:',
-    'Search anything...': 'ابحث عن أي شيء...', 'Notifications': 'الإشعارات', 'Switch user': 'تبديل المستخدم',
+    'Search pages and settings...': 'ابحث في الصفحات والإعدادات...',
+    'Page': 'صفحة', 'Setting': 'إعداد', 'Action': 'إجراء',
+    'No results. Try another word.': 'لا توجد نتائج. جرّب كلمة أخرى.',
+    'Ask the AI assistant': 'اسأل المساعد الذكي', 'Notifications': 'الإشعارات', 'Switch user': 'تبديل المستخدم',
     /* dashboard */
     'Hello,': 'أهلاً،', 'User': 'مستخدم',
     "Take a deep breath. You're doing great today!": 'خذ نفسًا عميقًا. أنت بخير اليوم!',
