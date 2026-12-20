@@ -101,7 +101,7 @@ function setSound(v){
 all('.js-sound').forEach(b => b.onclick = () => setSound(!sound));
 
 /* ===== Router: sidebar links switch pages ===== */
-const views = ['dashboard', 'live', 'camera', 'daily', 'ai', 'forecast', 'history', 'settings'];
+const views = ['dashboard', 'live', 'camera', 'daily', 'ai', 'forecast', 'zones', 'breathe', 'report', 'history', 'settings'];
 let current = 'dashboard';
 function route(){
   const h = location.hash.slice(1);
@@ -667,3 +667,6 @@ requestAnimationFrame(loop);
 
 /* ===== Camera heart rate (forehead, rPPG) lives in camera.js; it loads after the app ===== */
 (function(){ const c = document.createElement('script'); c.src = 'camera.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(c); })();
+
+/* ===== Extras (doctor's report, breathing, heart zones) live in extras.js ===== */
+(function(){ const x = document.createElement('script'); x.src = 'extras.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(x); })();

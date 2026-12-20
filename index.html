@@ -55,6 +55,9 @@
       <a data-view="daily" href="#daily"><i class="fa-solid fa-chart-column"></i> Daily Overview</a>
       <a data-view="ai" href="#ai"><i class="fa-solid fa-robot"></i> AI Assistant</a>
       <a data-view="forecast" href="#forecast"><i class="fa-solid fa-wand-magic-sparkles"></i> Health Forecast</a>
+      <a data-view="zones" href="#zones"><i class="fa-solid fa-gauge-high"></i> Heart Zones</a>
+      <a data-view="breathe" href="#breathe"><i class="fa-solid fa-wind"></i> Breathing</a>
+      <a data-view="report" href="#report"><i class="fa-solid fa-file-medical"></i> Doctor's Report</a>
       <a data-view="history" href="#history"><i class="fa-solid fa-clock-rotate-left"></i> History</a>
       <a data-view="settings" href="#settings"><i class="fa-solid fa-gear"></i> Settings</a>
     </nav>
@@ -232,6 +235,40 @@
           <canvas id="camHist" width="600" height="150"></canvas>
         </section>
       </div>
+    </div>
+
+    <!-- ================= HEART ZONES ================= -->
+    <div class="view" id="v-zones" hidden>
+      <section class="card">
+        <div class="card-head"><h3><i class="fa-solid fa-gauge-high"></i> Heart Zones</h3>
+          <div class="z-age"><label for="zAge">Age</label><input id="zAge" type="number" min="5" max="110" placeholder="e.g. 28"></div></div>
+        <p class="note">Your heart rate zones depend on your age. The maximum heart rate is about 220 minus your age, and each zone is a share of it. The marker shows where your heart rate is right now.</p>
+        <div id="zBody"></div>
+      </section>
+    </div>
+
+    <!-- ================= BREATHING ================= -->
+    <div class="view" id="v-breathe" hidden>
+      <section class="card br-card">
+        <h3><i class="fa-solid fa-wind"></i> Breathing exercise</h3>
+        <p class="note">Slow breathing (4 seconds in, 6 seconds out) calms the nervous system and can lower your heart rate. Follow the circle and watch your heart rate before and after.</p>
+        <div class="br-stage"><div class="br-orb" id="brOrb"><span id="brWord"></span></div></div>
+        <p class="br-sub" id="brSub"></p>
+        <div class="br-ctl"><label for="brLen">Duration</label>
+          <select id="brLen"><option value="1">1 min</option><option value="2">2 min</option><option value="3">3 min</option></select>
+          <button class="btn" id="brStart" type="button"><i class="fa-solid fa-play"></i> <span>Start</span></button></div>
+        <p class="br-result" id="brResult" hidden></p>
+      </section>
+    </div>
+
+    <!-- ================= DOCTOR'S REPORT ================= -->
+    <div class="view" id="v-report" hidden>
+      <section class="card">
+        <div class="card-head"><h3><i class="fa-solid fa-file-medical"></i> Doctor's Report</h3>
+          <button class="btn" id="repPrint" type="button"><i class="fa-solid fa-file-pdf"></i> <span>Download PDF</span></button></div>
+        <p class="note">A one-page summary of your saved readings to show your doctor. Press the button, then choose "Save as PDF" in the print window.</p>
+        <div id="reportSheet"></div>
+      </section>
     </div>
 
     <!-- ================= DAILY OVERVIEW ================= -->
