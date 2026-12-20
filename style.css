@@ -468,7 +468,7 @@ body.in-call{overflow:hidden}
 .conn-note[hidden]{display:none}
 .esp[data-state=live] .dot{background:var(--ok)}
 .esp[data-state=waiting] .dot{background:#E59A1B;animation:blink 1.2s ease-in-out infinite}
-.esp[data-state=demo] .dot{background:#9AB1B6;animation:none}
+.esp[data-state=demo] .dot,.esp[data-state=off] .dot{background:#9AB1B6;animation:none}
 @media (max-width:560px){.hr-card .card-head{flex-wrap:wrap}}
 
 /* ---------- search box results ---------- */
@@ -522,3 +522,6 @@ body.in-call{overflow:hidden}
   #reportSheet,#reportSheet *{visibility:visible!important}
   #reportSheet{position:absolute;left:0;top:0;width:100%;max-width:none;border:0;padding:0}
 }
+
+.badge.off{background:#E8EEEE;color:#5B7279}
+.hr-card .badge.off,#v-live .badge.off{background:rgba(255,255,255,.08);color:var(--on-monitor-2)}

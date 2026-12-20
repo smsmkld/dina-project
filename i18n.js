@@ -118,6 +118,8 @@
     'Normal range used: {a} to {b} BPM.': 'المعدل الطبيعي المستخدم: من {a} إلى {b} نبضة/د.',
     'Latest readings': 'آخر القراءات', 'Heart-rate report': 'تقرير النبض', 'Name': 'الاسم', 'None': 'لا يوجد',
     'This report is generated from a low-cost educational sensor. It is not a medical device and does not diagnose. Please confirm any unusual reading with a medical device and your doctor.': 'التقرير ده صادر من حساس تعليمي منخفض التكلفة. مش جهاز طبي ومبيشخّصش. من فضلك أكّد أي قراءة غير عادية بجهاز طبي وبسؤال الدكتور.',
+    'Not connected': 'غير متصل', 'No signal': 'لا توجد إشارة',
+    'Demo data when no device is connected (for testing)': 'بيانات تجريبية عند عدم توصيل جهاز (للتجربة)',
     /* forecast */
     'The AI reads your saved history (heart rate) and estimates possible health risks. This is guidance only, not a diagnosis.': 'يقرأ الذكاء الاصطناعي سجلك المحفوظ (النبض) ويقدّر المخاطر الصحية المحتملة. هذه إرشادات فقط وليست تشخيصًا.',
     'Language': 'اللغة', 'Symptoms or notes (optional)': 'أعراض أو ملاحظات (اختياري)',

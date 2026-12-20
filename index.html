@@ -62,7 +62,7 @@
       <a data-view="settings" href="#settings"><i class="fa-solid fa-gear"></i> Settings</a>
     </nav>
     <p class="tagline">Your Heart...<br>Our Care <i class="fa-solid fa-heart"></i></p>
-    <div class="esp" id="espBox" data-state="demo"><span class="dot"></span> <b id="espText">Demo data</b><br><small>Last Sync: <span data-k="sync">10:24 AM</span></small></div>
+    <div class="esp" id="espBox" data-state="off"><span class="dot"></span> <b id="espText">Not connected</b><br><small>Last Sync: <span data-k="sync">10:24 AM</span></small></div>
   </aside>
 
   <main class="main">
@@ -354,6 +354,7 @@
         <div class="set-row"><label for="setLow">Normal range: minimum BPM</label><input id="setLow" type="number" min="30" max="100"></div>
         <div class="set-row"><label for="setHigh">Normal range: maximum BPM</label><input id="setHigh" type="number" min="60" max="220"></div>
         <div class="set-row"><label for="setSound">Heartbeat sound</label><input id="setSound" type="checkbox"></div>
+        <div class="set-row"><label for="setDemo">Demo data when no device is connected (for testing)</label><input id="setDemo" type="checkbox"></div>
         <div class="set-row"><label for="setKey">Gemini API key (for the AI Assistant)</label><span class="key-wrap"><input id="setKey" class="secret" type="text" name="gk" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Paste key here"> <button class="btn" id="testKey" type="button">Test key</button></span></div>
     <div class="set-row"><label>Profile</label><span><button class="btn" id="switchBtn" type="button"><i class="fa-solid fa-right-from-bracket"></i> Switch user</button> <button class="btn btn-danger" id="delBtn" type="button"><i class="fa-solid fa-trash"></i> Delete profile</button></span></div>
     <p class="note" id="keyMsg">The key is stored only in this browser. It is never uploaded.</p>

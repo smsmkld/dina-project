@@ -104,7 +104,7 @@
   }
 
   async function toggle() {
-    if (on) { await closePort(); setSource('demo'); note(''); return; }      // user disconnects: back to demo numbers
+    if (on) { await closePort(); setSource(window.PCIdleSrc ? window.PCIdleSrc() : 'off'); note(''); return; }      // user disconnects: no data (or demo numbers if Demo mode is on)
     note(T('Choose the Arduino port in the window that opens.'));
     let p;
     try { p = await navigator.serial.requestPort(); } catch (e) { note(T('No device selected.')); return; }

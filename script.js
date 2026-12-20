@@ -7,12 +7,12 @@ const canvas = $('ecg'), canvas2 = $('ecg2'), gVal = $('gVal');
 
 /* ===== State ===== */
 let running = true, bpm = 72, sound = false;
-let readings = [72], seconds = 24 * 60, phase = 0;
+let readings = [], seconds = 0, phase = 0;
 const wave = Array(300).fill(60);
 const log = (() => { try { return JSON.parse(localStorage.getItem('pulsecare_log' + PC.ns) || '[]'); } catch (e) { return []; } })();                              // history rows {time, bpm}
 
 /* ===== Settings (saved in the browser) ===== */
-const S = {name: 'User', low: 60, high: 100, sound: false};
+const S = {name: 'User', low: 60, high: 100, sound: false, demo: false};
 try { Object.assign(S, JSON.parse(localStorage.getItem('pulsecare' + PC.ns) || '{}')); } catch (e) {}
 S.name = PC.user.name;
 function save(){ try { localStorage.setItem('pulsecare' + PC.ns, JSON.stringify(S)); } catch (e) {} }
@@ -123,7 +123,7 @@ function loop(now){
     const dt = (now - last) / 1000;
     phase += dt * bpm / 60;
     const t = phase % 1;
-    const flat = devState === 'waiting';                       // Arduino connected but no pulse yet: flat line, no beat sound
+    const flat = devState === 'waiting' || devState === 'off';   // no device, or no pulse yet: flat line, no beat sound
     wave.push(flat ? 62 : beatShape(t) + (Math.random() - .5) * 1.5);
     wave.shift();
     if (!flat && t > 0.22 && !beatFired){
@@ -140,6 +140,10 @@ function loop(now){
 
 /* ===== Status helper ===== */
 function applyStatus(){
+  if (devState === 'off' || devState === 'waiting'){
+    all('.js-status').forEach(s => { s.innerHTML = '<i class="fa-solid fa-plug-circle-xmark"></i> ' + T(devState === 'off' ? 'Not connected' : 'No signal'); s.className = 'badge js-status off'; });
+    return;
+  }
   const ok = bpm >= S.low && bpm <= S.high;
   all('.js-status').forEach(s => {
     s.innerHTML = ok ? '<i class="fa-solid fa-circle-check"></i> ' + T('Normal Range') : '<i class="fa-solid fa-triangle-exclamation"></i> ' + T('Out of Range');
@@ -225,16 +229,26 @@ renderNotes();
 
 /* ===== Every second: new reading ===== */
 /* ===== Heart-rate numbers: simulated (demo) or real from an Arduino (arduino.js calls feed()/setSource()) ===== */
-const live = {src: 'demo', bpm: null, ts: 0};
-let devState = 'demo';                                   // 'demo' | 'live' | 'waiting'
+const idleSrc = () => S.demo ? 'demo' : 'off';            // no device: show demo numbers only if the user turned Demo mode on, otherwise nothing
+window.PCIdleSrc = () => S.demo ? 'demo' : 'off';
+const live = {src: idleSrc(), bpm: null, ts: 0};
+let devState = idleSrc();                                // 'demo' | 'off' | 'live' | 'waiting'
+function paintLive(){
+  const v = running, sig = devState === 'demo' || devState === 'live';
+  all('.js-live').forEach(b => {
+    b.innerHTML = !v ? '<i class="fa-solid fa-pause"></i> ' + T('Paused') : sig ? '<i class="fa-solid fa-circle"></i> ' + T('Live') : '<i class="fa-solid fa-circle"></i> ' + T(devState === 'off' ? 'Not connected' : 'No signal');
+    b.classList.toggle('off', !(v && sig));
+  });
+}
 function setDev(state){
-  devState = state;
-  const txt = T(state === 'live' ? 'Arduino connected' : state === 'waiting' ? 'Waiting for the Arduino' : 'Demo data');
+  devState = state; paintLive();
+  const txt = T(state === 'live' ? 'Arduino connected' : state === 'waiting' ? 'Waiting for the Arduino' : state === 'off' ? 'Not connected' : 'Demo data');
   if ($('espText')){ $('espText').textContent = txt; $('espBox').dataset.state = state; }
 }
 function feed(bpmValue){ live.bpm = bpmValue > 0 ? bpmValue : null; live.ts = Date.now(); }     // 0 / nothing = no finger on the sensor
-function setSource(src){ live.src = src; live.bpm = null; live.ts = 0; setDev(src === 'demo' ? 'demo' : 'waiting'); }
+function setSource(src){ live.src = src; live.bpm = null; live.ts = 0; setDev(src === 'demo' ? 'demo' : src === 'off' ? 'off' : 'waiting'); }
 function nextBpm(){                                      // false = no real heart rate right now
+  if (live.src === 'off'){ setDev('off'); return false; }
   if (live.src === 'demo'){
     bpm = Math.round(Math.min(Math.max(bpm + (Math.random() - .5) * 4, 58), 95));
     setDev('demo'); return true;
@@ -243,19 +257,23 @@ function nextBpm(){                                      // false = no real hear
   bpm = Math.round(live.bpm); setDev('live'); return true;
 }
 
+function noSignalUI(){                                   // nothing to show: no device, or the finger is not on the sensor
+  setAll('bpm', '--'); setGauge(0); applyStatus();
+  if (!readings.length){ setAll('avg', '--'); setAll('max', '--'); setAll('min', '--'); setAll('mins', '--'); }
+}
 function tick(){
   if (!running) return;
   if (nextBpm()){
     readings.push(bpm); seconds++;
     setAll('bpm', bpm); setGauge(bpm); applyStatus();
     setAll('avg', Math.round(readings.reduce((a, b) => a + b) / readings.length));
-    setAll('max', Math.max(95, ...readings));
-    setAll('min', Math.min(58, ...readings));
+    setAll('max', Math.max(...readings));
+    setAll('min', Math.min(...readings));
     setAll('mins', Math.floor(seconds / 60));
   } else {
-    setAll('bpm', '--');
+    noSignalUI();
   }
-  if (devState !== 'waiting') checkAlerts();
+  if (devState === 'demo' || devState === 'live') checkAlerts();
   setAll('sync', new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
 }
 setInterval(tick, 1000);
@@ -288,7 +306,7 @@ function setRunning(v){
   running = v;
   $('startBtn').classList.toggle('on', v);
   $('pauseBtn').classList.toggle('on', !v);
-  all('.js-live').forEach(b => { b.innerHTML = v ? '<i class="fa-solid fa-circle"></i> ' + T('Live') : '<i class="fa-solid fa-pause"></i> ' + T('Paused'); b.classList.toggle('off', !v); });
+  paintLive();
 }
 $('startBtn').onclick = () => setRunning(true);
 $('pauseBtn').onclick = () => setRunning(false);
@@ -338,7 +356,7 @@ function systemPrompt(v){
     profileLine(),
     (window.PCVoice && window.PCVoice.short()) ? 'VOICE MODE: the user is talking to you by voice and may be unable to type or read. Your answer will be read aloud by a text-to-speech voice. Reply in the same language the user just spoke. If the user spoke Arabic, answer in natural, friendly Egyptian colloquial Arabic (عامية مصرية) with simple everyday words, and write EVERY word with full Arabic diacritics (tashkeel: fatha, damma, kasra, sukun, shadda, tanwin) so the voice pronounces it correctly. If the user spoke English, answer in simple natural English. Keep it to 1 to 3 short, calm sentences. No lists, markdown, emojis, links or numbers written as symbols.' : '',
     'The app interface language is ' + (window.I18N && window.I18N.ar ? 'Arabic (Egyptian dialect)' : 'English') + '. Reply in the language the user writes in; if unsure, use the interface language.',
-    'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM.',
+    v.bpm ? 'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM.' : 'There is NO live heart-rate reading right now (the device is not connected or no finger is on the sensor). Do not invent a heart rate; if asked, say a device must be connected first. A normal resting range is about 60-100 BPM.',
     '',
     'Rules:',
     '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 4 short sentences).',
@@ -551,9 +569,10 @@ async function ask(text){
   const pending = addMsg('bot', '...');
   $('bubble').textContent = '...';
   history.push({role: 'user', content: text});
-  const avg = Math.round(readings.reduce((a, b) => a + b) / readings.length);
+  const has = (devState === 'demo' || devState === 'live') && readings.length > 0;
+  const avg = has ? Math.round(readings.reduce((a, b) => a + b) / readings.length) : 0;
   let reply, ok = false, noKeyErr = false;
-  const vitals = {bpm, avg, max: Math.max(95, ...readings), min: Math.min(58, ...readings), minutes: Math.floor(seconds / 60)};
+  const vitals = has ? {bpm, avg, max: Math.max(...readings), min: Math.min(...readings), minutes: Math.floor(seconds / 60)} : {bpm: 0, avg: 0, max: 0, min: 0, minutes: 0};
   try {
     if (getKey()) {
       reply = await askGeminiDirect(vitals, t => {
@@ -641,6 +660,8 @@ $('delBtn').onclick = () => { if (confirm(T('Delete this profile and all its sav
 $('setLow').onchange = e => { S.low = Number(e.target.value) || 60; save(); applySettings(); };
 $('setHigh').onchange = e => { S.high = Number(e.target.value) || 100; save(); applySettings(); };
 $('setSound').onchange = e => setSound(e.target.checked);
+$('setDemo').checked = !!S.demo;
+$('setDemo').onchange = e => { S.demo = e.target.checked; save(); if (live.src === 'demo' || live.src === 'off'){ setSource(idleSrc()); noSignalUI(); } };
 $('setKey').value = getKey();
 $('setKey').onchange = e => {
   const v = cleanKey(e.target.value); e.target.value = v;
@@ -652,7 +673,7 @@ $('setKey').onchange = e => {
 setRunning(true);
 setSound(false);          // browsers block audio until a click, so it always starts off
 applySettings();
-setGauge(bpm);
+if (devState === 'demo') setGauge(bpm); else noSignalUI();
 route();
 requestAnimationFrame(loop);
 
