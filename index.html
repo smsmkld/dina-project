@@ -51,7 +51,7 @@
     <nav class="nav">
       <a data-view="dashboard" href="#dashboard"><i class="fa-solid fa-house"></i> Dashboard</a>
       <a data-view="live" href="#live"><i class="fa-solid fa-chart-line"></i> Live Monitoring</a>
-      <a data-view="camera" href="#camera"><i class="fa-solid fa-camera"></i> Camera Heart Rate</a>
+      <a data-view="spo2" href="#spo2"><i class="fa-solid fa-lungs"></i> Blood Oxygen</a>
       <a data-view="daily" href="#daily"><i class="fa-solid fa-chart-column"></i> Daily Overview</a>
       <a data-view="ai" href="#ai"><i class="fa-solid fa-robot"></i> AI Assistant</a>
       <a data-view="forecast" href="#forecast"><i class="fa-solid fa-wand-magic-sparkles"></i> Health Forecast</a>
@@ -122,6 +122,22 @@
             </div>
           </section>
 
+          <section class="card spo-card">
+            <div class="card-head">
+              <h3><i class="fa-solid fa-lungs"></i> Blood Oxygen (SpO₂)</h3>
+              <span class="badge ok js-spo-status"></span>
+            </div>
+            <div class="spo-body">
+              <div class="ring"><svg viewBox="0 0 120 120"><circle class="r-bg" cx="60" cy="60" r="52"/><circle class="r-val js-ring" cx="60" cy="60" r="52"/></svg><div class="r-text"><strong data-k="spo2">97</strong><small>%</small></div></div>
+              <div class="chart-wrap"><canvas id="spoChart" width="600" height="200"></canvas></div>
+            </div>
+            <div class="spo-stats">
+              <div><b><span data-k="spoAvg">97</span>%</b><small>Average</small></div>
+              <div><b><span data-k="spoMax">99</span>%</b><small>Highest</small></div>
+              <div><b><span data-k="spoMin">95</span>%</b><small>Lowest</small></div>
+            </div>
+          </section>
+
           <section class="card">
               <h3><i class="fa-solid fa-bolt"></i> Quick Actions</h3>
               <div class="actions">
@@ -171,7 +187,7 @@
 
           <section class="card fc-teaser">
             <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI Health Forecast</h3>
-            <p class="note">Let the AI study your saved heart-rate history and point out possible health risks to watch.</p>
+            <p class="note">Let the AI study your saved heart-rate and oxygen history and point out possible health risks to watch.</p>
             <a class="btn" href="#forecast">Analyze my history</a>
           </section>
 
@@ -202,39 +218,6 @@
         </div>
         <canvas id="ecg2" width="1000" height="340"></canvas>
       </section>
-    </div>
-
-    <!-- ================= CAMERA HEART RATE ================= -->
-    <div class="view" id="v-camera" hidden>
-      <div class="cam-grid">
-        <section class="card">
-          <h3><i class="fa-solid fa-camera"></i> Camera Heart Rate</h3>
-          <p class="note">No sensor needed: the camera watches the skin of your forehead. With every heartbeat the skin colour changes very slightly, and the page turns that into beats per minute. The video stays on your device and is never uploaded.</p>
-          <canvas id="camView" width="640" height="480"></canvas>
-          <p class="note">Keep your forehead inside the GREEN box. The BLUE box (top-left) must see only the wall behind you, not your face. Stay still with steady light.</p>
-          <div class="cam-btns">
-            <button class="btn" id="camStart" type="button"><i class="fa-solid fa-video"></i> <span>Start Camera</span></button>
-            <button class="btn ghost" id="camSend" type="button"><i class="fa-solid fa-plug"></i> <span>Send to display Arduino</span></button>
-          </div>
-          <p class="note" id="camSer">Display Arduino: not connected (optional)</p>
-          <p class="conn-note" id="camNote" hidden></p>
-        </section>
-        <section class="card cam-mon">
-          <h3><i class="fa-solid fa-heart-pulse"></i> Heart rate from the camera</h3>
-          <div class="big-num"><strong id="camBpm">--</strong><small>BPM</small></div>
-          <div class="cam-status" id="camStatus">Waiting...</div>
-          <p class="cam-dbg" id="camDbg"></p>
-          <div class="sum cam-stats">
-            <div><b id="camMin">--</b><small>Min</small></div>
-            <div><b id="camAvg">--</b><small>Avg</small></div>
-            <div><b id="camMax">--</b><small>Max</small></div>
-          </div>
-          <h4>Filtered pulse signal</h4>
-          <canvas id="camSig" width="600" height="150"></canvas>
-          <h4>BPM history</h4>
-          <canvas id="camHist" width="600" height="150"></canvas>
-        </section>
-      </div>
     </div>
 
     <!-- ================= HEART ZONES ================= -->
@@ -268,6 +251,33 @@
           <button class="btn" id="repPrint" type="button"><i class="fa-solid fa-file-pdf"></i> <span>Download PDF</span></button></div>
         <p class="note">A one-page summary of your saved readings to show your doctor. Press the button, then choose "Save as PDF" in the print window.</p>
         <div id="reportSheet"></div>
+      </section>
+    </div>
+
+    <!-- ================= BLOOD OXYGEN ================= -->
+    <div class="view" id="v-spo2" hidden>
+      <section class="card">
+        <div class="card-head">
+          <h3><i class="fa-solid fa-lungs"></i> Blood Oxygen (SpO₂)</h3>
+          <div><span class="badge live js-live"></span></div>
+        </div>
+        <div class="spo-top">
+          <div class="ring"><svg viewBox="0 0 120 120"><circle class="r-bg" cx="60" cy="60" r="52"/><circle class="r-val js-ring" cx="60" cy="60" r="52"/></svg><div class="r-text"><strong data-k="spo2">97</strong><small>%</small></div></div>
+          <div>
+            <span class="badge ok js-spo-status"></span>
+            <p class="note">Normal blood oxygen is <b>95–100%</b>. Readings of 90–94% are low. Below 90% needs medical attention.</p>
+          </div>
+        </div>
+        <canvas id="spoChart2" width="1000" height="320"></canvas>
+      </section>
+      <section class="card" style="margin-top:20px">
+        <h3><i class="fa-solid fa-chart-column"></i> Today's Blood Oxygen</h3>
+        <div class="sum sum4">
+          <div><b><span data-k="spo2">97</span>%</b><small>Current</small></div>
+          <div><b><span data-k="spoAvg">97</span>%</b><small>Average</small></div>
+          <div><b><span data-k="spoMax">99</span>%</b><small>Highest</small></div>
+          <div><b><span data-k="spoMin">95</span>%</b><small>Lowest</small></div>
+        </div>
       </section>
     </div>
 
@@ -310,7 +320,7 @@
     <div class="view" id="v-forecast" hidden>
       <section class="card">
         <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI Health Forecast</h3>
-        <p class="note">The AI reads your saved history (heart rate) and estimates possible health risks. This is guidance only, not a diagnosis.</p>
+        <p class="note">The AI reads your saved history (heart rate and blood oxygen) and estimates possible health risks. This is guidance only, not a diagnosis.</p>
         <div class="fc-stats" id="fcStats"></div>
         <div class="fc-form">
           <label>Age <input id="fcAge" type="number" min="1" max="120" placeholder="e.g. 28"></label>
@@ -337,7 +347,7 @@
         <p class="note">A new reading is saved every 5 seconds while the device is sending real readings.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Time</th><th>BPM</th><th>Status</th></tr></thead>
+            <thead><tr><th>Time</th><th>BPM</th><th>SpO₂</th><th>Status</th></tr></thead>
             <tbody id="histBody"></tbody>
           </table>
         </div>
@@ -353,6 +363,7 @@
         <div class="set-row"><label for="setCond">Chronic condition (optional)</label><input id="setCond" maxlength="60" placeholder="None"></div>
         <div class="set-row"><label for="setLow">Normal range: minimum BPM</label><input id="setLow" type="number" min="30" max="100"></div>
         <div class="set-row"><label for="setHigh">Normal range: maximum BPM</label><input id="setHigh" type="number" min="60" max="220"></div>
+        <div class="set-row"><label for="setSpo">Blood oxygen: minimum normal %</label><input id="setSpo" type="number" min="80" max="99"></div>
         <div class="set-row"><label for="setSound">Heartbeat sound</label><input id="setSound" type="checkbox"></div>
         <div class="set-row"><label for="setDemo">Demo data when no device is connected (for testing)</label><input id="setDemo" type="checkbox"></div>
         <div class="set-row"><label for="setKey">Gemini API key (for the AI Assistant)</label><span class="key-wrap"><input id="setKey" class="secret" type="text" name="gk" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Paste key here"> <button class="btn" id="testKey" type="button">Test key</button></span></div>
