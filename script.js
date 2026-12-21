@@ -14,7 +14,7 @@ let spo2 = 97, spoReadings = [];
 const log = (() => { try { return JSON.parse(localStorage.getItem('pulsecare_log' + PC.ns) || '[]'); } catch (e) { return []; } })();                              // history rows {time, bpm}
 
 /* ===== Settings (saved in the browser) ===== */
-const S = {name: 'User', low: 60, high: 100, spoLow: 95, sound: false, demo: false};
+const S = {name: 'User', low: 60, high: 100, spoLow: 95, sound: false, demo: true};
 try { Object.assign(S, JSON.parse(localStorage.getItem('pulsecare' + PC.ns) || '{}')); } catch (e) {}
 S.name = PC.user.name;
 function save(){ try { localStorage.setItem('pulsecare' + PC.ns, JSON.stringify(S)); } catch (e) {} }
