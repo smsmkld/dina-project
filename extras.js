@@ -1,5 +1,5 @@
-/* PulseCore extras: Doctor's report (PDF), Breathing exercise, Heart-rate zones.
- * Everything runs in the browser. The report reads the readings saved on this device; breathing and zones read the live BPM shown on the page. */
+/* PulseCore extras: Doctor's report (PDF) and Breathing exercise.
+ * Everything runs in the browser. The report reads the readings saved on this device; breathing reads the live BPM shown on the page. */
 (function () {
   const T = (window.I18N && window.I18N.t) || (x => x);
   const AR = !!(window.I18N && window.I18N.ar);
@@ -87,33 +87,10 @@
   }
   if ($('brStart')) { $('brStart').onclick = () => br ? brStop(false) : brStart(); setBr(T('Ready'), T('Press Start and follow the circle')); }
 
-  /* ================= 3) Heart-rate zones ================= */
-  const ZONES = [
-    {n: 'Rest / warm-up', a: .5, b: .6, c: '#7BC8F0', tip: 'Easy walking. Good for recovery.'},
-    {n: 'Light (fat burn)', a: .6, b: .7, c: '#34D399', tip: 'You can talk easily. Burns fat steadily.'},
-    {n: 'Moderate (cardio)', a: .7, b: .8, c: '#FBBF24', tip: 'Breathing faster. Builds heart fitness.'},
-    {n: 'Hard', a: .8, b: .9, c: '#FB923C', tip: 'Hard to talk. Only for short periods.'},
-    {n: 'Maximum', a: .9, b: 1, c: '#EE4B5C', tip: 'Very hard. Stop if you feel unwell.'}];
-  function ageNow() { const v = parseInt($('zAge').value, 10); return v >= 5 && v <= 110 ? v : null; }
-  function renderZones() {
-    const a = ageNow(), box = $('zBody'); if (!box) return;
-    if (!a) { box.innerHTML = '<p class="note">' + esc(T('Enter an age between 5 and 110.')) + '</p>'; return; }
-    const mx = 220 - a, cur = liveBpm();
-    let zi = -1; if (cur) ZONES.forEach((z, i) => { if (cur >= mx * z.a && (cur < mx * z.b || (i === 4 && cur >= mx * z.a))) zi = i; });
-    const pct = cur ? Math.min(100, Math.max(0, (cur / mx - .4) / .6 * 100)) : null;
-    let h = '<div class="z-max"><b>' + mx + '</b><small>' + esc(T('Estimated maximum heart rate (220 − age)')) + '</small></div>';
-    h += '<div class="z-bar">' + ZONES.map((z, i) => '<span class="' + (i === zi ? 'on' : '') + '" style="background:' + z.c + '">' + Math.round(mx * z.a) + '</span>').join('') + (pct != null ? '<i class="z-mark" style="inset-inline-start:' + pct + '%"></i>' : '') + '</div>';
-    h += '<p class="z-now">' + (cur ? esc(fmt('Your heart rate now: {n} BPM', {n: cur})) + (zi >= 0 ? ' · <b>' + esc(T(ZONES[zi].n)) + '</b>' : ' · ' + esc(T('Below the exercise zones (resting)'))) : esc(T('Connect the device to see where your heart rate is now.'))) + '</p>';
-    h += '<table><thead><tr><th>' + esc(T('Zone')) + '</th><th>%</th><th>BPM</th><th>' + esc(T('What it feels like')) + '</th></tr></thead><tbody>' + ZONES.map((z, i) => '<tr class="' + (i === zi ? 'on' : '') + '"><td><i class="z-dot" style="background:' + z.c + '"></i> ' + esc(T(z.n)) + '</td><td>' + Math.round(z.a * 100) + '–' + Math.round(z.b * 100) + '</td><td><b>' + Math.round(mx * z.a) + '–' + Math.round(mx * z.b) + '</b></td><td>' + esc(T(z.tip)) + '</td></tr>').join('') + '</tbody></table>';
-    box.innerHTML = h;
-  }
-  if ($('zAge')) { $('zAge').value = user.age || ''; $('zAge').oninput = renderZones; renderZones(); setInterval(() => { if (!$('v-zones').hidden) renderZones(); }, 1500); }
-
   /* ================= routing hooks ================= */
   function onRoute() {
     const h = location.hash;
     if (h === '#report') renderReport();
-    if (h === '#zones') { if ($('zAge') && !$('zAge').value && user.age) $('zAge').value = user.age; renderZones(); }
     if (h !== '#breathe' && br) brStop(false);
   }
   window.addEventListener('hashchange', onRoute); onRoute();

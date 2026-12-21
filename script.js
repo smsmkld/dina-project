@@ -103,7 +103,7 @@ function setSound(v){
 all('.js-sound').forEach(b => b.onclick = () => setSound(!sound));
 
 /* ===== Router: sidebar links switch pages ===== */
-const views = ['dashboard', 'live', 'spo2', 'finger', 'daily', 'ai', 'forecast', 'zones', 'breathe', 'report', 'history', 'settings'];
+const views = ['dashboard', 'live', 'spo2', 'finger', 'daily', 'ai', 'forecast', 'breathe', 'report', 'history', 'settings'];
 let current = 'dashboard';
 function route(){
   const h = location.hash.slice(1);
@@ -744,7 +744,7 @@ requestAnimationFrame(loop);
 /* ===== Arduino (USB) lives in arduino.js; it loads after the app and uses feed() / setSource() ===== */
 (function(){ const a = document.createElement('script'); a.src = 'arduino.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(a); })();
 
-/* ===== Extras (doctor's report, breathing, heart zones) live in extras.js ===== */
+/* ===== Extras (doctor's report, breathing) live in extras.js ===== */
 (function(){ const x = document.createElement('script'); x.src = 'extras.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(x); })();
 
 /* ===== Finger pulse with the laptop camera lives in fingercam.js; it loads after the app ===== */

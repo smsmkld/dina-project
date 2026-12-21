@@ -56,7 +56,6 @@
       <a data-view="daily" href="#daily"><i class="fa-solid fa-chart-column"></i> Daily Overview</a>
       <a data-view="ai" href="#ai"><i class="fa-solid fa-robot"></i> AI Assistant</a>
       <a data-view="forecast" href="#forecast"><i class="fa-solid fa-wand-magic-sparkles"></i> Health Forecast</a>
-      <a data-view="zones" href="#zones"><i class="fa-solid fa-gauge-high"></i> Heart Zones</a>
       <a data-view="breathe" href="#breathe"><i class="fa-solid fa-wind"></i> Breathing</a>
       <a data-view="report" href="#report"><i class="fa-solid fa-file-medical"></i> Doctor's Report</a>
       <a data-view="history" href="#history"><i class="fa-solid fa-clock-rotate-left"></i> History</a>
@@ -220,16 +219,6 @@
           <div class="live-btns"><button class="btn" data-act="start"><i class="fa-solid fa-play"></i> Start</button><button class="btn" data-act="pause"><i class="fa-solid fa-pause"></i> Pause</button></div>
         </div>
         <canvas id="ecg2" width="1000" height="340"></canvas>
-      </section>
-    </div>
-
-    <!-- ================= HEART ZONES ================= -->
-    <div class="view" id="v-zones" hidden>
-      <section class="card">
-        <div class="card-head"><h3><i class="fa-solid fa-gauge-high"></i> Heart Zones</h3>
-          <div class="z-age"><label for="zAge">Age</label><input id="zAge" type="number" min="5" max="110" placeholder="e.g. 28"></div></div>
-        <p class="note">Your heart rate zones depend on your age. The maximum heart rate is about 220 minus your age, and each zone is a share of it. The marker shows where your heart rate is right now.</p>
-        <div id="zBody"></div>
       </section>
     </div>
 

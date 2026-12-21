@@ -11,7 +11,6 @@
   const ITEMS = [
     {t: 'Dashboard', type: 'page', icon: 'house', hash: '#dashboard', kw: 'home main summary heart rate bpm الرئيسية الصفحة نبض ملخص'},
     {t: 'Live Monitoring', type: 'page', icon: 'chart-line', hash: '#live', kw: 'monitor ecg wave graph live realtime المراقبة مباشر موجة رسم'},
-    {t: 'Heart Zones', type: 'page', icon: 'gauge-high', hash: '#zones', kw: 'zones zone max heart rate age exercise cardio fat burn مناطق النبض منطقة رياضة تمرين حرق'},
     {t: 'Breathing', type: 'page', icon: 'wind', hash: '#breathe', kw: 'breathing breathe relax calm anxiety stress تنفس التنفس استرخاء هدوء قلق توتر'},
     {t: "Doctor's Report", type: 'page', icon: 'file-medical', hash: '#report', kw: 'report pdf doctor print download تقرير الدكتور طباعة تحميل'},
     {t: 'Blood Oxygen', type: 'page', icon: 'lungs', hash: '#spo2', kw: 'oxygen spo2 o2 saturation اكسجين الاكسجين اوكسجين تشبع'},
