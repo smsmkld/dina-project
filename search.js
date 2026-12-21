@@ -15,6 +15,7 @@
     {t: 'Breathing', type: 'page', icon: 'wind', hash: '#breathe', kw: 'breathing breathe relax calm anxiety stress تنفس التنفس استرخاء هدوء قلق توتر'},
     {t: "Doctor's Report", type: 'page', icon: 'file-medical', hash: '#report', kw: 'report pdf doctor print download تقرير الدكتور طباعة تحميل'},
     {t: 'Blood Oxygen', type: 'page', icon: 'lungs', hash: '#spo2', kw: 'oxygen spo2 o2 saturation اكسجين الاكسجين اوكسجين تشبع'},
+    {t: 'Finger Pulse', type: 'page', icon: 'fingerprint', hash: '#finger', kw: 'finger camera webcam laptop pulse no sensor sensor broken اصبع صباع كاميرا اللابتوب نبض بالكاميرا من غير سينسور'},
     {t: 'Daily Overview', type: 'page', icon: 'chart-column', hash: '#daily', kw: 'day today average hourly ملخص اليوم يومي متوسط'},
     {t: 'AI Assistant', type: 'page', icon: 'robot', hash: '#ai', kw: 'chat ask gemini wellbeing help مساعد ذكاء اصطناعي شات اسال'},
     {t: 'Health Forecast', type: 'page', icon: 'wand-magic-sparkles', hash: '#forecast', kw: 'prediction predict risk analyze توقعات تنبؤ خطر تحليل'},

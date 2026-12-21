@@ -103,7 +103,7 @@ function setSound(v){
 all('.js-sound').forEach(b => b.onclick = () => setSound(!sound));
 
 /* ===== Router: sidebar links switch pages ===== */
-const views = ['dashboard', 'live', 'spo2', 'daily', 'ai', 'forecast', 'zones', 'breathe', 'report', 'history', 'settings'];
+const views = ['dashboard', 'live', 'spo2', 'finger', 'daily', 'ai', 'forecast', 'zones', 'breathe', 'report', 'history', 'settings'];
 let current = 'dashboard';
 function route(){
   const h = location.hash.slice(1);
@@ -289,7 +289,7 @@ function paintLive(){
 }
 function setDev(state){
   devState = state; paintLive();
-  const txt = T(state === 'live' ? 'Arduino connected' : state === 'waiting' ? 'Waiting for the Arduino' : state === 'off' ? 'Not connected' : 'Demo data');
+  const txt = T(state === 'live' ? (live.src === 'cam' ? 'Camera pulse' : 'Arduino connected') : state === 'waiting' ? 'Waiting for the Arduino' : state === 'off' ? 'Not connected' : 'Demo data');
   if ($('espText')){ $('espText').textContent = txt; $('espBox').dataset.state = state; }
 }
 function feed(bpmValue){ live.bpm = bpmValue > 0 ? bpmValue : null; live.ts = Date.now(); }     // 0 / nothing = no finger on the sensor
@@ -746,3 +746,6 @@ requestAnimationFrame(loop);
 
 /* ===== Extras (doctor's report, breathing, heart zones) live in extras.js ===== */
 (function(){ const x = document.createElement('script'); x.src = 'extras.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(x); })();
+
+/* ===== Finger pulse with the laptop camera lives in fingercam.js; it loads after the app ===== */
+(function(){ const f = document.createElement('script'); f.src = 'fingercam.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(f); })();

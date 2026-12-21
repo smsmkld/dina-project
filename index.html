@@ -52,6 +52,7 @@
       <a data-view="dashboard" href="#dashboard"><i class="fa-solid fa-house"></i> Dashboard</a>
       <a data-view="live" href="#live"><i class="fa-solid fa-chart-line"></i> Live Monitoring</a>
       <a data-view="spo2" href="#spo2"><i class="fa-solid fa-lungs"></i> Blood Oxygen</a>
+      <a data-view="finger" href="#finger"><i class="fa-solid fa-fingerprint"></i> Finger Pulse</a>
       <a data-view="daily" href="#daily"><i class="fa-solid fa-chart-column"></i> Daily Overview</a>
       <a data-view="ai" href="#ai"><i class="fa-solid fa-robot"></i> AI Assistant</a>
       <a data-view="forecast" href="#forecast"><i class="fa-solid fa-wand-magic-sparkles"></i> Health Forecast</a>
@@ -279,6 +280,34 @@
           <div><b><span data-k="spoMin">95</span>%</b><small>Lowest</small></div>
         </div>
       </section>
+    </div>
+
+    <!-- ================= FINGER PULSE (laptop camera) ================= -->
+    <div class="view" id="v-finger" hidden>
+      <div class="fp-grid">
+        <section class="card">
+          <h3><i class="fa-solid fa-fingerprint"></i> Finger Pulse (laptop camera)</h3>
+          <p class="note">No sensor needed: your fingertip over the camera lens lets a little light through, and it gets brighter and darker with every heartbeat. The page turns that into beats per minute. The video stays on your device and is never uploaded.</p>
+          <ol class="fp-steps">
+            <li>Press Start camera and allow the camera.</li>
+            <li>Cover the camera lens fully with your fingertip. Press gently, not hard.</li>
+            <li>Face a bright light or screen and keep your hand still for about 15 seconds.</li>
+          </ol>
+          <div class="fp-row"><canvas id="fpView" width="96" height="72"></canvas>
+            <div><p class="fp-hint" id="fpHint"></p><p class="fp-dbg" id="fpDbg"></p></div></div>
+          <div class="fp-btns"><button class="btn" id="fpStart" type="button"><i class="fa-solid fa-video"></i> <span>Start camera</span></button></div>
+          <label class="fp-use"><input type="checkbox" id="fpFeed" checked> <span>Use this reading on the dashboard, history and alerts</span></label>
+          <p class="note">While this is ticked the camera keeps running on the other pages (keep your finger on the lens). Come back here and press Stop camera to turn it off.</p>
+          <p class="conn-note" id="fpNote" hidden></p>
+        </section>
+        <section class="card fp-mon">
+          <h3><i class="fa-solid fa-heart-pulse"></i> Heart rate from your finger</h3>
+          <div class="big-num"><strong id="fpBpm">--</strong><small>BPM</small></div>
+          <h4>Pulse signal</h4>
+          <canvas id="fpSig" width="600" height="170"></canvas>
+          <p class="note fp-warn">This is an educational estimate from a webcam. It is less accurate than a medical sensor.</p>
+        </section>
+      </div>
     </div>
 
     <!-- ================= DAILY OVERVIEW ================= -->
