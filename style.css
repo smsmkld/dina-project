@@ -1,6 +1,6 @@
 /* PulseCore - style.css
    Direction: a calm clinical instrument. Neutral ink + paper for the interface;
-   colour is reserved for data (coral = heart, sky = oxygen, green/amber = status).
+   colour is reserved for data (coral = heart, green/amber = status).
    One bold element: the heart-rate card is a dark ECG monitor. */
 
 :root{
@@ -28,7 +28,7 @@ a{color:var(--ink)}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 canvas{display:block;width:100%;height:auto;direction:ltr}
-.ring,.gauge,.big-num{direction:ltr}
+.gauge,.big-num{direction:ltr}
 
 /* ---------- shell ---------- */
 .app{display:grid;grid-template-columns:262px minmax(0,1fr);min-height:100vh}
@@ -175,31 +175,14 @@ html[dir=rtl] .hero::after{animation-name:ecg-reveal-rtl,ecg-run}
 /* ---------- stats (report style, hairline dividers) ---------- */
 .fc-stats{margin-bottom:18px}
 .card > h3{margin-bottom:8px}
-.sum,.spo-stats,.fc-stats{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-tile);overflow:hidden;margin-top:16px}
+.sum,.fc-stats{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-tile);overflow:hidden;margin-top:16px}
 .sum{grid-template-columns:1fr 1fr}
 .sum.sum4,.fc-stats{grid-template-columns:repeat(4,1fr)}
-.spo-stats{grid-template-columns:repeat(3,1fr)}
-.sum > div,.spo-stats > div,.fc-stats > div{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.sum b,.spo-stats b,.fc-stats b{font:700 1.45rem/1.15 var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.sum small,.spo-stats small,.fc-stats small{color:var(--text-2);font-size:.78rem}
+.sum > div,.fc-stats > div{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sum b,.fc-stats b{font:700 1.45rem/1.15 var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.sum small,.fc-stats small{color:var(--text-2);font-size:.78rem}
 .sum .hi b{color:var(--coral)}
 
-/* ---------- oxygen ---------- */
-.spo-card h3 > i,#v-spo2 h3 > i{color:var(--sky)}
-.spo-body{display:grid;grid-template-columns:156px minmax(0,1fr);gap:22px;align-items:center}
-.spo-top{display:flex;flex-wrap:wrap;align-items:center;gap:26px;margin-bottom:14px}
-.spo-top .note{max-width:480px;margin-top:12px}
-.ring{position:relative;width:156px;height:156px}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
-.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
-.r-bg{stroke:var(--sky-soft)}
-.r-val{stroke:var(--sky);transition:stroke-dashoffset .7s var(--ease),stroke .3s}
-.r-val[data-s="warn"]{stroke:#E59A1B}
-.r-val[data-s="bad"]{stroke:var(--bad)}
-.r-text{position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;padding-top:50px}
-.r-text strong{font:700 2.9rem/1 var(--f-display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.r-text small{font-size:1rem;color:var(--text-2);margin-inline-start:2px}
-#spoChart,#spoChart2{--c-line:#1B9AD6;--c-text:#5B7279;--c-grid:#E3ECEA;--c-fill-a:rgba(27,154,214,.18);--c-fill-b:rgba(27,154,214,0);--c-glow:0}
 #ecg{--c-glow:10}
 
 /* ---------- trend bars + tabs ---------- */
@@ -245,6 +228,28 @@ html[dir=rtl] .chatform button i{transform:scaleX(-1)}
 .btn.on{background:var(--coral)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.ghost:hover{background:var(--paper)}
+
+/* ---------- camera heart rate ---------- */
+.cam-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+#camView{width:100%;height:auto;border-radius:var(--r-tile);background:#000;display:block;margin:14px 0 4px}
+.cam-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.cam-mon{--text:var(--on-monitor);--text-2:var(--on-monitor-2);--line:#18444F;color:var(--on-monitor);border-color:#12363F;background:radial-gradient(900px 420px at 15% 0%,#124350 0%,transparent 65%),var(--monitor)}
+.cam-mon h3 > i{color:var(--coral)}
+.cam-mon h4{margin:18px 0 8px;font-size:.95rem;color:var(--on-monitor-2);font-weight:600}
+.cam-mon canvas{width:100%;height:auto;border-radius:var(--r-tile);display:block}
+.cam-mon .big-num{margin:8px 0 10px}
+.cam-mon .big-num strong[data-k=ok]{color:#7BE3B8}
+.cam-mon .big-num strong[data-k=bad]{color:#FF8D99}
+.cam-status{padding:10px 14px;border-radius:var(--r-ctl);background:rgba(255,255,255,.08);text-align:center;font-weight:600}
+.cam-status[data-k=ok]{background:rgba(52,211,153,.16);color:#7BE3B8}
+.cam-status[data-k=bad]{background:rgba(255,107,123,.18);color:#FF9AA5}
+.cam-dbg{font-size:.76rem;color:var(--on-monitor-2);text-align:center;margin:8px 0 0;direction:ltr;min-height:1.1em}
+.cam-mon .sum{background:#18444F;border-color:#18444F}
+.cam-mon .sum > div{background:#0E3540}
+.cam-mon .sum b{color:#fff}
+.cam-stats{grid-template-columns:repeat(3,1fr)}
+#v-camera .conn-note{color:var(--text-2);margin:8px 0 0}
+#v-camera .conn-note.err{color:#C0392B}
 
 /* ---------- live / history ---------- */
 .live-top{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-bottom:14px}
@@ -341,6 +346,7 @@ html[dir=rtl] .lg-lang{margin:0 auto 6px 0}
 
 /* ---------- responsive ---------- */
 @media (max-width:1180px){
+  .cam-grid{grid-template-columns:1fr}
   .grid{grid-template-columns:1fr}
   .hr-body{grid-template-columns:1fr;justify-items:center}
   .hr-body .chart-wrap{width:100%}
@@ -368,11 +374,9 @@ html[dir=rtl] .lg-lang{margin:0 auto 6px 0}
   .lang-btn{margin-inline-start:0}
   .user-chip{margin-inline-start:auto}
   .card{padding:18px;border-radius:20px}
-  .spo-body{grid-template-columns:1fr;justify-items:center}
-  .spo-body .chart-wrap{width:100%}
-  .actions button{font-size:.74rem;padding:14px 6px}
+    .actions button{font-size:.74rem;padding:14px 6px}
   .sum.sum4,.fc-stats{grid-template-columns:1fr 1fr}
-  .spo-stats b,.sum b,.fc-stats b{font-size:1.2rem}
+  .sum b,.fc-stats b{font-size:1.2rem}
   .bars{gap:7px}
   .healthy{flex-direction:column;text-align:center}
   .log{height:340px}

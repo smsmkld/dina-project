@@ -9,12 +9,10 @@ const canvas = $('ecg'), canvas2 = $('ecg2'), gVal = $('gVal');
 let running = true, bpm = 72, sound = false;
 let readings = [], seconds = 0, phase = 0;
 const wave = Array(300).fill(60);
-const spoSeries = [];                                    // blood oxygen is simulated; only while a signal exists (demo mode or a connected device)
-let spo2 = 97, spoReadings = [];
 const log = (() => { try { return JSON.parse(localStorage.getItem('pulsecare_log' + PC.ns) || '[]'); } catch (e) { return []; } })();                              // history rows {time, bpm}
 
 /* ===== Settings (saved in the browser) ===== */
-const S = {name: 'User', low: 60, high: 100, spoLow: 95, sound: false};
+const S = {name: 'User', low: 60, high: 100, sound: false};
 try { Object.assign(S, JSON.parse(localStorage.getItem('pulsecare' + PC.ns) || '{}')); } catch (e) {}
 S.name = PC.user.name;
 function save(){ try { localStorage.setItem('pulsecare' + PC.ns, JSON.stringify(S)); } catch (e) {} }
@@ -103,7 +101,7 @@ function setSound(v){
 all('.js-sound').forEach(b => b.onclick = () => setSound(!sound));
 
 /* ===== Router: sidebar links switch pages ===== */
-const views = ['dashboard', 'live', 'spo2', 'finger', 'daily', 'ai', 'forecast', 'breathe', 'report', 'history', 'settings'];
+const views = ['dashboard', 'live', 'camera', 'finger', 'daily', 'ai', 'forecast', 'breathe', 'report', 'history', 'settings'];
 let current = 'dashboard';
 function route(){
   const h = location.hash.slice(1);
@@ -112,7 +110,6 @@ function route(){
   all('.nav a').forEach(a => a.classList.toggle('active', a.dataset.view === current));
   if (current === 'history') renderHistory();
   if (current === 'forecast') renderFcStats();
-  if (current === 'dashboard' || current === 'spo2') drawSpo();
   const act = document.querySelector('.nav a.active');
   if (act) act.scrollIntoView({inline: 'center', block: 'nearest'});
   window.scrollTo(0, 0);
@@ -154,45 +151,6 @@ function applyStatus(){
   });
 }
 
-/* ===== Blood oxygen (SpO2) ===== */
-const RING = 326.7;
-function spoState(v){
-  if (v >= S.spoLow) return ['ok', 'circle-check', 'Normal'];
-  if (v >= 90) return ['warn', 'triangle-exclamation', 'Low'];
-  return ['bad', 'triangle-exclamation', 'Very low'];
-}
-function applySpo(){
-  if (devState === 'off' || devState === 'waiting'){            // no signal: show nothing
-    all('.js-ring').forEach(r => { r.style.strokeDasharray = RING; r.style.strokeDashoffset = RING; r.dataset.s = 'off'; });
-    all('.js-spo-status').forEach(b => { b.className = 'badge js-spo-status off'; b.innerHTML = '<i class="fa-solid fa-plug-circle-xmark"></i> ' + T(devState === 'off' ? 'Not connected' : 'No signal'); });
-    setAll('spo2', '--'); setAll('spoAvg', '--'); setAll('spoMax', '--'); setAll('spoMin', '--');
-    drawSpo();
-    return;
-  }
-  const v = Math.round(spo2), st = spoState(v);
-  all('.js-ring').forEach(r => { r.style.strokeDasharray = RING; r.style.strokeDashoffset = RING * (1 - Math.min(v, 100) / 100); r.dataset.s = st[0]; });
-  all('.js-spo-status').forEach(b => { b.className = 'badge js-spo-status ' + st[0]; b.innerHTML = '<i class="fa-solid fa-' + st[1] + '"></i> ' + T(st[2]); });
-}
-function drawSpoChart(cv, fs){
-  if (!cv) return;
-  const c = cv.getContext('2d'), w = cv.width, h = cv.height, L = fs * 3, B = 10, T = 10;
-  c.clearRect(0, 0, w, h);
-  const th = themeOf(cv);
-  c.font = fs + 'px ' + CHART_FONT; c.fillStyle = th.text; c.strokeStyle = th.grid; c.lineWidth = 1;
-  const y = v => T + (h - B - T) * (1 - (v - 85) / 15);
-  [85, 90, 95, 100].forEach(v => { c.beginPath(); c.moveTo(L, y(v)); c.lineTo(w, y(v)); c.stroke(); c.fillText(v + '%', 12, y(v) + 5); });
-  if (spoSeries.length < 2) return;
-  const step = (w - L) / (spoSeries.length - 1);
-  c.beginPath();
-  spoSeries.forEach((v, i) => i ? c.lineTo(L + i * step, y(Math.min(Math.max(v, 85), 100))) : c.moveTo(L, y(Math.min(Math.max(v, 85), 100))));
-  c.strokeStyle = th.line; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke();
-  c.lineTo(w, h - B); c.lineTo(L, h - B); c.closePath();
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, th.fillA); g.addColorStop(1, th.fillB);
-  c.fillStyle = g; c.fill();
-}
-function drawSpo(){ drawSpoChart($('spoChart'), 19); drawSpoChart($('spoChart2'), 18); }
-
 /* ===== Notifications (bell) ===== */
 const NOTES_KEY = 'pulsecare_notes' + PC.ns;
 let notes = [];
@@ -202,10 +160,7 @@ const NOTE_TEXT = {   // kind -> [icon, level, title, text with {placeholders}]
   welcome:  ['fa-heart-pulse', 'ok',   'Welcome to PulseCore', "Monitoring is on. We'll alert you here if a reading goes out of range."],
   bpm_high: ['fa-heart-circle-exclamation', 'warn', 'High heart rate', 'Your heart rate reached {v} BPM, above your normal range ({low}-{high}). Sit down and breathe slowly.'],
   bpm_low:  ['fa-heart-circle-exclamation', 'warn', 'Low heart rate', 'Your heart rate dropped to {v} BPM, below your normal range ({low}-{high}).'],
-  bpm_ok:   ['fa-heart-circle-check', 'ok', 'Heart rate back to normal', 'Your heart rate is {v} BPM again.'],
-  spo2_low: ['fa-lungs', 'warn', 'Blood oxygen is low', 'Your SpO₂ is {v}%, below {min}%. Rest, breathe deeply, and recheck in a few minutes.'],
-  spo2_bad: ['fa-lungs', 'bad',  'Blood oxygen is very low', 'Your SpO₂ is {v}%. If you feel short of breath or dizzy, seek medical care now.'],
-  spo2_ok:  ['fa-lungs', 'ok',   'Blood oxygen back to normal', 'Your SpO₂ is {v}% again.']
+  bpm_ok:   ['fa-heart-circle-check', 'ok', 'Heart rate back to normal', 'Your heart rate is {v} BPM again.']
 };
 const lastNote = {};
 function notify(kind, vars){
@@ -261,13 +216,10 @@ window.addEventListener('resize', () => { if (!$('notifPanel').hidden) placeNote
 window.addEventListener('scroll', () => openNotes(false), {passive: true});
 setInterval(() => { if (!$('notifPanel').hidden) renderNotes(); }, 30000);   // keep "x min ago" fresh
 
-let lastB = 'ok', lastS = 'ok';
+let lastB = 'ok';
 function checkAlerts(){
-  const v = Math.round(spo2);
   const b = bpm < S.low ? 'low' : bpm > S.high ? 'high' : 'ok';
-  const o = v >= S.spoLow ? 'ok' : v >= 90 ? 'low' : 'bad';
   if (b !== lastB){ lastB = b; notify('bpm_' + b, {v: bpm, low: S.low, high: S.high}); }
-  if (o !== lastS){ lastS = o; notify('spo2_' + o, {v, min: S.spoLow}); }
 }
 try {
   if (!localStorage.getItem('pulsecare_notes_init' + PC.ns)){ localStorage.setItem('pulsecare_notes_init' + PC.ns, '1'); notify('welcome'); }
@@ -305,7 +257,7 @@ function nextBpm(){                                      // false = no real hear
 }
 
 function noSignalUI(){                                   // nothing to show: no device, or the finger is not on the sensor
-  setAll('bpm', '--'); setGauge(0); applyStatus(); applySpo();
+  setAll('bpm', '--'); setGauge(0); applyStatus();
   if (!readings.length){ setAll('avg', '--'); setAll('max', '--'); setAll('min', '--'); setAll('mins', '--'); }
 }
 function tick(){
@@ -320,15 +272,7 @@ function tick(){
   } else {
     noSignalUI();
   }
-  if (devState === 'demo' || devState === 'live'){
-    spo2 = Math.min(Math.max(spo2 + (Math.random() - .5) * 0.9, 94.2), 99.6);          // blood oxygen is still simulated (no SpO2 sensor yet)
-    spoSeries.push(spo2); if (spoSeries.length > 60) spoSeries.shift(); spoReadings.push(spo2);
-    setAll('spo2', Math.round(spo2));
-    setAll('spoAvg', Math.round(spoReadings.reduce((a, b) => a + b) / spoReadings.length));
-    setAll('spoMax', Math.round(Math.max(...spoReadings)));
-    setAll('spoMin', Math.round(Math.min(...spoReadings)));
-    applySpo(); drawSpo(); checkAlerts();
-  }
+  if (devState === 'demo' || devState === 'live') checkAlerts();
   setAll('sync', new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}));
 }
 setInterval(tick, 1000);
@@ -337,8 +281,8 @@ setInterval(tick, 1000);
 function renderHistory(){
   $('histBody').innerHTML = log.slice(-30).reverse().map(r => {
     const ok = r.bpm >= S.low && r.bpm <= S.high;
-    return '<tr><td>' + r.time + (r.demo ? ' <span class="tag-demo">' + T('Demo') + '</span>' : '') + '</td><td><b>' + r.bpm + '</b></td><td>' + (r.spo2 != null ? r.spo2 + '%' : '—') + '</td><td>' + (ok && (r.spo2 == null || r.spo2 >= S.spoLow) ? '<i class="fa-solid fa-circle-check"></i> ' + T('Normal') : '<i class="fa-solid fa-triangle-exclamation"></i> ' + T('Out of range')) + '</td></tr>';
-  }).join('') || '<tr><td colspan="4">' + T('No readings yet.') + '</td></tr>';
+    return '<tr><td>' + r.time + (r.demo ? ' <span class="tag-demo">' + T('Demo') + '</span>' : '') + '</td><td><b>' + r.bpm + '</b></td><td>' + (ok ? '<i class="fa-solid fa-circle-check"></i> ' + T('Normal') : '<i class="fa-solid fa-triangle-exclamation"></i> ' + T('Out of range')) + '</td></tr>';
+  }).join('') || '<tr><td colspan="3">' + T('No readings yet.') + '</td></tr>';
 }
 $('clearHist').onclick = () => {
   if (!log.length){ renderHistory(); return; }
@@ -349,7 +293,7 @@ $('clearHist').onclick = () => {
 };
 setInterval(() => {
   if (!running || (devState !== 'live' && devState !== 'demo')) return;          // saves real readings, and demo numbers too (marked 'demo'); nothing while there is no signal
-  log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2), demo: devState === 'demo'});
+  log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm, demo: devState === 'demo'});
   if (log.length > 2000) log.splice(0, log.length - 2000);
   try { localStorage.setItem('pulsecare_log' + PC.ns, JSON.stringify(log)); } catch (e) {}
   if (current === 'history') renderHistory();
@@ -411,7 +355,7 @@ function systemPrompt(v){
     profileLine(),
     (window.PCVoice && window.PCVoice.short()) ? 'VOICE MODE: the user is talking to you by voice and may be unable to type or read. Your answer will be read aloud by a text-to-speech voice. Reply in the same language the user just spoke. If the user spoke Arabic, answer in natural, friendly Egyptian colloquial Arabic (عامية مصرية) with simple everyday words, and write EVERY word with full Arabic diacritics (tashkeel: fatha, damma, kasra, sukun, shadda, tanwin) so the voice pronounces it correctly. If the user spoke English, answer in simple natural English. Keep it to 1 to 3 short, calm sentences. No lists, markdown, emojis, links or numbers written as symbols.' : '',
     'The app interface language is ' + (window.I18N && window.I18N.ar ? 'Arabic (Egyptian dialect)' : 'English') + '. Reply in the language the user writes in; if unsure, use the interface language.',
-    v.bpm ? 'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM. Blood oxygen (SpO2) right now: ' + v.spo2 + '% (normal is 95-100%; below 90% is urgent).' : 'There is NO live heart-rate reading right now (the device is not connected or no finger is on the sensor). Do not invent a heart rate; if asked, say a device must be connected first. A normal resting range is about 60-100 BPM.',
+    v.bpm ? 'Live readings right now: heart rate ' + v.bpm + ' BPM; average today ' + v.avg + ', highest ' + v.max + ', lowest ' + v.min + '; monitoring time ' + v.minutes + ' min. A normal resting range is about 60-100 BPM.' : 'There is NO live heart-rate reading right now (the device is not connected or no finger is on the sensor). Do not invent a heart rate; if asked, say a device must be connected first. A normal resting range is about 60-100 BPM.',
     '',
     'Rules:',
     '- Answer naturally and helpfully, like a knowledgeable and friendly assistant. Keep answers concise (up to about 4 short sentences).',
@@ -483,13 +427,12 @@ function historyStats(){
   const st = a => ({min: Math.min(...a), max: Math.max(...a), avg: r1(av(a))});
   const halves = a => { const m = Math.floor(a.length / 2); return {firstHalfAvg: r1(av(a.slice(0, m))), secondHalfAvg: r1(av(a.slice(m)))}; };
   const pct = (a, fn) => Math.round(a.filter(fn).length / a.length * 100);
-  const b = nums('bpm'), o = nums('spo2');
+  const b = nums('bpm');
   const iso = t => t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : null;
   return {
     readings: rows.length, demoReadings: rows.filter(r => r.demo).length, from: iso(rows[0].ts), to: iso(rows[rows.length - 1].ts),
     heartRate: Object.assign(st(b), halves(b), {percentOutsideNormalRange: pct(b, v => v < S.low || v > S.high), normalRange: S.low + '-' + S.high}),
-    bloodOxygen: o.length ? Object.assign(st(o), halves(o), {percentBelow95: pct(o, v => v < 95), percentBelow90: pct(o, v => v < 90)}) : null,
-    recentReadings: rows.slice(-12).map(r => ({bpm: r.bpm, spo2: r.spo2}))
+    recentReadings: rows.slice(-12).map(r => ({bpm: r.bpm}))
   };
 }
 function renderFcStats(){
@@ -497,7 +440,6 @@ function renderFcStats(){
   if (!st){ box.innerHTML = '<div><b>' + log.length + '</b><small>' + T('Readings saved (need at least 12)') + '</small></div>'; return; }
   box.innerHTML = '<div><b>' + st.readings + '</b><small>' + T('Readings analyzed') + '</small></div>'
     + '<div><b>' + st.heartRate.avg + '</b><small>' + T('Average BPM') + '</small></div>'
-    + '<div><b>' + (st.bloodOxygen ? st.bloodOxygen.avg + '%' : '--') + '</b><small>' + T('Average SpO₂') + '</small></div>'
     + '<div><b>' + st.heartRate.percentOutsideNormalRange + '%</b><small>' + T('BPM outside range') + '</small></div>';
 }
 const STR = {type: 'STRING'}, STRS = {type: 'ARRAY', items: {type: 'STRING'}};
@@ -583,10 +525,10 @@ async function runForecast(){
   const lang = $('fcLang').value, age = $('fcAge').value.trim(), notes = $('fcNotes').value.trim();
   btn.disabled = true; msg.textContent = ' ' + T('Analyzing your history...');
   const prompt = [
-    'You are a careful health-insights assistant inside PulseCore, a heart-rate and blood-oxygen (SpO2) monitoring app.',
+    'You are a careful health-insights assistant inside PulseCore, a heart-rate monitoring app.',
     'Based ONLY on the user data below, estimate what health risks the person might face if these patterns continue, and which conditions are worth discussing with a doctor.',
-    'Rules: you are not a doctor and cannot diagnose; use cautious wording such as "may", "could", "worth checking". Do not invent data. If the readings look normal, say so and keep riskLevel "low". If values are dangerous (for example SpO2 below 90% or very abnormal heart rate), set riskLevel "high" and say to seek medical care.',
-    'Heart-rate and SpO2 values from a wearable sensor can be inaccurate, so mention that when it matters.',
+    'Rules: you are not a doctor and cannot diagnose; use cautious wording such as "may", "could", "worth checking". Do not invent data. If the readings look normal, say so and keep riskLevel "low". If values are dangerous (for example a very abnormal heart rate), set riskLevel "high" and say to seek medical care.',
+    'Heart-rate values from a sensor can be inaccurate, so mention that when it matters.',
     'If demoReadings is greater than 0, part of the data is demo (test) numbers, not real measurements; say so briefly and do not draw strong conclusions from them.',
     'Write every text field in: ' + lang + '.',
     'Return ONLY JSON with this shape: {"riskLevel":"low|moderate|high","riskLabel":"short label in the output language","summary":"2-3 sentences","conditionsTitle":"heading","possibleConditions":[{"name":"","likelihood":"Low|Moderate|High in the output language","why":"one sentence tied to the data"}],"watchForTitle":"heading","watchFor":["..."],"tipsTitle":"heading","tips":["..."],"disclaimer":"one sentence"}. Max 4 conditions, 4 watchFor, 5 tips.',
@@ -630,7 +572,7 @@ async function ask(text){
   const has = (devState === 'demo' || devState === 'live') && readings.length > 0;
   const avg = has ? Math.round(readings.reduce((a, b) => a + b) / readings.length) : 0;
   let reply, ok = false, noKeyErr = false;
-  const vitals = has ? {spo2: Math.round(spo2), bpm, avg, max: Math.max(...readings), min: Math.min(...readings), minutes: Math.floor(seconds / 60)} : {spo2: 0, bpm: 0, avg: 0, max: 0, min: 0, minutes: 0};
+  const vitals = has ? {bpm, avg, max: Math.max(...readings), min: Math.min(...readings), minutes: Math.floor(seconds / 60)} : {bpm: 0, avg: 0, max: 0, min: 0, minutes: 0};
   try {
     if (getKey()) {
       reply = await askGeminiDirect(vitals, t => {
@@ -683,7 +625,7 @@ function applySettings(){
   $('heroName').textContent = S.name || T('User');
   applyStatus();
 }
-$('setSpo').value = S.spoLow; $('setName').value = S.name; $('setLow').value = S.low; $('setHigh').value = S.high;
+$('setName').value = S.name; $('setLow').value = S.low; $('setHigh').value = S.high;
 $('chipName').textContent = PC.user.name;
 $('fcLang').value = (window.I18N && window.I18N.ar) ? 'Arabic (Egyptian dialect)' : 'English';
 $('fcAge').value = PC.user.age;
@@ -717,7 +659,6 @@ $('switchBtn').onclick = () => PC.logout();
 $('delBtn').onclick = () => { if (confirm(T('Delete this profile and all its saved readings from this browser?'))) PC.removeUser(); };
 $('setLow').onchange = e => { S.low = Number(e.target.value) || 60; save(); applySettings(); };
 $('setHigh').onchange = e => { S.high = Number(e.target.value) || 100; save(); applySettings(); };
-$('setSpo').onchange = e => { S.spoLow = Math.min(Math.max(Number(e.target.value) || 95, 80), 99); save(); applySpo(); };
 $('setSound').onchange = e => setSound(e.target.checked);
 $('setKey').value = getKey();
 $('setKey').onchange = e => {
@@ -731,7 +672,6 @@ setRunning(true);
 setSound(false);          // browsers block audio until a click, so it always starts off
 applySettings();
 if (devState === 'demo') setGauge(bpm); else noSignalUI();
-applySpo();
 route();
 requestAnimationFrame(loop);
 
@@ -743,6 +683,9 @@ requestAnimationFrame(loop);
 
 /* ===== Arduino (USB) lives in arduino.js; it loads after the app and uses feed() / setSource() ===== */
 (function(){ const a = document.createElement('script'); a.src = 'arduino.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(a); })();
+
+/* ===== Camera heart rate (forehead, rPPG) lives in camera.js; it loads after the app ===== */
+(function(){ const c = document.createElement('script'); c.src = 'camera.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(c); })();
 
 /* ===== Extras (doctor's report, breathing) live in extras.js ===== */
 (function(){ const x = document.createElement('script'); x.src = 'extras.js' + ((window.PC && window.PC.ver) || ''); document.body.appendChild(x); })();

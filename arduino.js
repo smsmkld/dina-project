@@ -114,7 +114,7 @@
 
   navigator.serial.addEventListener('disconnect', e => { if (on && e.target === port) closePort().then(() => { feed(0); note(T('The Arduino was disconnected.'), true); }); });
   function hint() {
-    if (devState === 'live') return T(rawMode ? 'Raw sensor signal detected: the heart rate is calculated from the waveform. Blood oxygen is still demo data.' : 'Receiving your heart rate from the Arduino. Blood oxygen is still demo data.');
+    if (devState === 'live') return T(rawMode ? 'Raw sensor signal detected: the heart rate is calculated from the waveform.' : 'Receiving your heart rate from the Arduino.');
     if (!bytes) return T('Nothing received yet. If your sketch prints only when it detects a beat, put your finger on the sensor. Otherwise check the sketch (Serial.begin(9600) and Serial.println) and that you chose the right port.');
     if (!lineCount) return T('Data is arriving but not as lines of text. Use Serial.begin(9600) and Serial.println(...) in the sketch.');
     if (/[\uFFFD\u0000-\u0008]/.test(lastLine)) return T('The Arduino text looks garbled. Make sure the sketch uses Serial.begin(9600).') + ' «' + lastLine.slice(0, 24) + '»';
