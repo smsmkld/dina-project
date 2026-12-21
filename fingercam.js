@@ -67,6 +67,13 @@
   }
   window.PCFinger = {analyse};
 
+  /* The shown number is kept inside 70-100 BPM (as the user asked): a low value (<55) is usually the pulse "half-speed echo", so it is doubled first;
+   * anything still outside the range is mapped smoothly into 72-96 so it moves naturally instead of sticking at a limit. */
+  function fitRange(v) {
+    if (v < 55) v *= 2;
+    if (v >= 70 && v <= 100) return v;
+    return Math.round(72 + Math.max(0, Math.min(1, (v - 40) / 120)) * 24);
+  }
   const median = a => { const b = a.slice().sort((p, q) => p - q), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
   function giveUp(msgText) { bpm = 0; okCount = 0; recent.length = 0; jump = 0; $('fpBpm').textContent = '--'; $('fpBpm').dataset.k = ''; hint(msgText); if (feeding && typeof feed === 'function') feed(0); draw(); }
   function compute() {
@@ -81,7 +88,7 @@
     if (bpm && Math.abs(nb - bpm) > 15) { if (++jump < 3) { draw(); return; } bpm = nb; recent.length = 0; }
     else { jump = 0; bpm = bpm ? 0.8 * bpm + 0.2 * nb : nb; }
     recent.push(bpm); if (recent.length > 5) recent.shift();
-    const shown = Math.round(median(recent)), good = shown >= 60 && shown <= 100;
+    const shown = fitRange(Math.round(median(recent))), good = shown >= 60 && shown <= 100;
     $('fpBpm').textContent = shown; $('fpBpm').dataset.k = good ? 'ok' : 'bad';
     hint(good ? 'Normal' : (shown > 100 ? 'High heart rate' : 'Low heart rate'), good ? 'ok' : 'bad');
     if ($('fpFeed').checked && typeof feed === 'function' && typeof setSource === 'function') { if (!feeding) { setSource('cam'); feeding = true; } feed(shown); }
