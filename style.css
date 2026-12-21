@@ -521,3 +521,4 @@ body.in-call{overflow:hidden}
 
 .badge.off{background:#E8EEEE;color:#5B7279}
 .hr-card .badge.off,#v-live .badge.off{background:rgba(255,255,255,.08);color:var(--on-monitor-2)}
+.tag-demo{display:inline-block;margin-inline-start:8px;padding:1px 9px;border-radius:999px;background:#FFEFD0;color:#8A5200;font-size:.72rem;font-weight:700;vertical-align:1px}

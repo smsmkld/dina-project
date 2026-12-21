@@ -35,10 +35,12 @@
         + '<div><b>' + pct + '%</b><small>' + esc(T('Outside normal range')) + '</small></div>'
         + (mins ? '<div><b>' + mins + '</b><small>' + esc(T('Minutes covered')) + '</small></div>' : '') + '</div>';
       const verdict = pct === 0 ? 'All readings were inside the normal range.' : (hi >= lo ? 'Some readings were above the normal range (fast heart rate).' : 'Some readings were below the normal range (slow heart rate).');
+      const nDemo = log.filter(r => r.demo).length;
+      if (nDemo) body += '<p class="rep-note" style="background:#FFF6E0"><b>⚠</b> ' + esc(T('Includes demo (test) data, not only real measurements.')) + ' (' + nDemo + '/' + log.length + ')</p>';
       body += '<p class="rep-note"><b>' + esc(T('Summary')) + ':</b> ' + esc(T(verdict)) + ' ' + esc(fmt('Normal range used: {a} to {b} BPM.', {a: S.low, b: S.high})) + '</p>';
       const rows = log.slice(-12).reverse().map(r => {
         const ok = r.bpm >= S.low && r.bpm <= S.high, d = r.ts ? new Date(r.ts) : null;
-        return '<tr><td>' + esc(d ? d.toLocaleDateString(loc) + ' ' + d.toLocaleTimeString(loc, {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : (r.time || '')) + '</td><td><b>' + r.bpm + '</b></td><td class="' + (ok ? 'ok' : 'bad') + '">' + esc(T(ok ? 'Normal' : 'Out of range')) + '</td></tr>';
+        return '<tr><td>' + esc(d ? d.toLocaleDateString(loc) + ' ' + d.toLocaleTimeString(loc, {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : (r.time || '')) + (r.demo ? ' <span class="tag-demo">' + esc(T('Demo')) + '</span>' : '') + '</td><td><b>' + r.bpm + '</b></td><td class="' + (ok ? 'ok' : 'bad') + '">' + esc(T(ok ? 'Normal' : 'Out of range')) + '</td></tr>';
       }).join('');
       body += '<h4>' + esc(T('Latest readings')) + '</h4><table><thead><tr><th>' + esc(T('Time')) + '</th><th>BPM</th><th>' + esc(T('Status')) + '</th></tr></thead><tbody>' + rows + '</tbody></table>';
     }

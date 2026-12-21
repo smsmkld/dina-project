@@ -337,7 +337,7 @@ setInterval(tick, 1000);
 function renderHistory(){
   $('histBody').innerHTML = log.slice(-30).reverse().map(r => {
     const ok = r.bpm >= S.low && r.bpm <= S.high;
-    return '<tr><td>' + r.time + '</td><td><b>' + r.bpm + '</b></td><td>' + (r.spo2 != null ? r.spo2 + '%' : '—') + '</td><td>' + (ok && (r.spo2 == null || r.spo2 >= S.spoLow) ? '<i class="fa-solid fa-circle-check"></i> ' + T('Normal') : '<i class="fa-solid fa-triangle-exclamation"></i> ' + T('Out of range')) + '</td></tr>';
+    return '<tr><td>' + r.time + (r.demo ? ' <span class="tag-demo">' + T('Demo') + '</span>' : '') + '</td><td><b>' + r.bpm + '</b></td><td>' + (r.spo2 != null ? r.spo2 + '%' : '—') + '</td><td>' + (ok && (r.spo2 == null || r.spo2 >= S.spoLow) ? '<i class="fa-solid fa-circle-check"></i> ' + T('Normal') : '<i class="fa-solid fa-triangle-exclamation"></i> ' + T('Out of range')) + '</td></tr>';
   }).join('') || '<tr><td colspan="4">' + T('No readings yet.') + '</td></tr>';
 }
 $('clearHist').onclick = () => {
@@ -348,8 +348,8 @@ $('clearHist').onclick = () => {
   renderHistory(); renderFcStats();
 };
 setInterval(() => {
-  if (!running || devState !== 'live') return;                     // history only records REAL readings (finger on the sensor), never demo numbers
-  log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2)});
+  if (!running || (devState !== 'live' && devState !== 'demo')) return;          // saves real readings, and demo numbers too (marked 'demo'); nothing while there is no signal
+  log.push({ts: Date.now(), time: new Date().toLocaleTimeString(), bpm, spo2: Math.round(spo2), demo: devState === 'demo'});
   if (log.length > 2000) log.splice(0, log.length - 2000);
   try { localStorage.setItem('pulsecare_log' + PC.ns, JSON.stringify(log)); } catch (e) {}
   if (current === 'history') renderHistory();
@@ -486,7 +486,7 @@ function historyStats(){
   const b = nums('bpm'), o = nums('spo2');
   const iso = t => t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : null;
   return {
-    readings: rows.length, from: iso(rows[0].ts), to: iso(rows[rows.length - 1].ts),
+    readings: rows.length, demoReadings: rows.filter(r => r.demo).length, from: iso(rows[0].ts), to: iso(rows[rows.length - 1].ts),
     heartRate: Object.assign(st(b), halves(b), {percentOutsideNormalRange: pct(b, v => v < S.low || v > S.high), normalRange: S.low + '-' + S.high}),
     bloodOxygen: o.length ? Object.assign(st(o), halves(o), {percentBelow95: pct(o, v => v < 95), percentBelow90: pct(o, v => v < 90)}) : null,
     recentReadings: rows.slice(-12).map(r => ({bpm: r.bpm, spo2: r.spo2}))
@@ -587,6 +587,7 @@ async function runForecast(){
     'Based ONLY on the user data below, estimate what health risks the person might face if these patterns continue, and which conditions are worth discussing with a doctor.',
     'Rules: you are not a doctor and cannot diagnose; use cautious wording such as "may", "could", "worth checking". Do not invent data. If the readings look normal, say so and keep riskLevel "low". If values are dangerous (for example SpO2 below 90% or very abnormal heart rate), set riskLevel "high" and say to seek medical care.',
     'Heart-rate and SpO2 values from a wearable sensor can be inaccurate, so mention that when it matters.',
+    'If demoReadings is greater than 0, part of the data is demo (test) numbers, not real measurements; say so briefly and do not draw strong conclusions from them.',
     'Write every text field in: ' + lang + '.',
     'Return ONLY JSON with this shape: {"riskLevel":"low|moderate|high","riskLabel":"short label in the output language","summary":"2-3 sentences","conditionsTitle":"heading","possibleConditions":[{"name":"","likelihood":"Low|Moderate|High in the output language","why":"one sentence tied to the data"}],"watchForTitle":"heading","watchFor":["..."],"tipsTitle":"heading","tips":["..."],"disclaimer":"one sentence"}. Max 4 conditions, 4 watchFor, 5 tips.',
     '',

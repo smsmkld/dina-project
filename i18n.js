@@ -121,7 +121,9 @@
     'The analysis took too long. Please try again.': 'استغرق التحليل وقتًا طويلًا. حاول مرة أخرى.',
     'The AI sent an unreadable answer. Please press Analyze again.': 'أرسل الذكاء الاصطناعي ردًا غير مقروء. اضغط «حلّل سجلي» مرة أخرى.',
     /* history */
-    'A new reading is saved every 5 seconds while the device is sending real readings.': 'تُحفظ قراءة جديدة كل 5 ثوانٍ أثناء وصول قراءات حقيقية من الجهاز.',
+    'A new reading is saved every 5 seconds, from the device or from demo data (demo rows are marked).': 'تُحفظ قراءة جديدة كل 5 ثوانٍ، من الجهاز أو من البيانات التجريبية (الصفوف التجريبية عليها علامة).',
+    'Demo': 'تجريبي',
+    'Includes demo (test) data, not only real measurements.': 'يتضمن بيانات تجريبية (للاختبار) وليس قياسات حقيقية فقط.',
     'Time': 'الوقت', 'SpO₂': 'SpO₂', 'Status': 'الحالة', 'Out of range': 'خارج المعدل', 'No readings yet.': 'لا توجد قراءات بعد.',
     /* settings */
     'Chronic condition (optional)': 'مرض مزمن (اختياري)',
