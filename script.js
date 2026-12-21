@@ -14,7 +14,7 @@ let spo2 = 97, spoReadings = [];
 const log = (() => { try { return JSON.parse(localStorage.getItem('pulsecare_log' + PC.ns) || '[]'); } catch (e) { return []; } })();                              // history rows {time, bpm}
 
 /* ===== Settings (saved in the browser) ===== */
-const S = {name: 'User', low: 60, high: 100, spoLow: 95, sound: false, demo: true};
+const S = {name: 'User', low: 60, high: 100, spoLow: 95, sound: false};
 try { Object.assign(S, JSON.parse(localStorage.getItem('pulsecare' + PC.ns) || '{}')); } catch (e) {}
 S.name = PC.user.name;
 function save(){ try { localStorage.setItem('pulsecare' + PC.ns, JSON.stringify(S)); } catch (e) {} }
@@ -276,8 +276,8 @@ renderNotes();
 
 /* ===== Every second: new reading ===== */
 /* ===== Heart-rate numbers: simulated (demo) or real from an Arduino (arduino.js calls feed()/setSource()) ===== */
-const idleSrc = () => S.demo ? 'demo' : 'off';            // no device: show demo numbers only if the user turned Demo mode on, otherwise nothing
-window.PCIdleSrc = () => S.demo ? 'demo' : 'off';
+const idleSrc = () => 'demo';                            // no device connected: the site shows its own signal (demo numbers) like at the start
+window.PCIdleSrc = () => 'demo';
 const live = {src: idleSrc(), bpm: null, ts: 0};
 let devState = idleSrc();                                // 'demo' | 'off' | 'live' | 'waiting'
 function paintLive(){
@@ -719,8 +719,6 @@ $('setLow').onchange = e => { S.low = Number(e.target.value) || 60; save(); appl
 $('setHigh').onchange = e => { S.high = Number(e.target.value) || 100; save(); applySettings(); };
 $('setSpo').onchange = e => { S.spoLow = Math.min(Math.max(Number(e.target.value) || 95, 80), 99); save(); applySpo(); };
 $('setSound').onchange = e => setSound(e.target.checked);
-$('setDemo').checked = !!S.demo;
-$('setDemo').onchange = e => { S.demo = e.target.checked; save(); if (live.src === 'demo' || live.src === 'off'){ setSource(idleSrc()); noSignalUI(); } };
 $('setKey').value = getKey();
 $('setKey').onchange = e => {
   const v = cleanKey(e.target.value); e.target.value = v;
