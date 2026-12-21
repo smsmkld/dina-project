@@ -539,3 +539,4 @@ body.in-call{overflow:hidden}
 .fp-mon .big-num strong[data-k=ok]{color:#7BE3B8}.fp-mon .big-num strong[data-k=bad]{color:#FF8D99}
 .fp-warn{margin:14px 0 0}
 @media (max-width:1180px){.fp-grid{grid-template-columns:1fr}}
+.fp-btns{margin:6px 0 16px}.btn.fp-big{padding:14px 28px;font-size:1.1rem}

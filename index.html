@@ -288,6 +288,7 @@
         <section class="card">
           <h3><i class="fa-solid fa-fingerprint"></i> Finger Pulse (laptop camera)</h3>
           <p class="note">No sensor needed: your fingertip over the camera lens lets a little light through, and it gets brighter and darker with every heartbeat. The page turns that into beats per minute. The video stays on your device and is never uploaded.</p>
+          <div class="fp-btns"><button class="btn fp-big" id="fpStart" type="button"><i class="fa-solid fa-video"></i> <span>Start camera</span></button></div>
           <ol class="fp-steps">
             <li>Press Start camera and allow the camera.</li>
             <li>Cover the camera lens fully with your fingertip. Press gently, not hard.</li>
@@ -295,7 +296,6 @@
           </ol>
           <div class="fp-row"><canvas id="fpView" width="96" height="72"></canvas>
             <div><p class="fp-hint" id="fpHint"></p><p class="fp-dbg" id="fpDbg"></p></div></div>
-          <div class="fp-btns"><button class="btn" id="fpStart" type="button"><i class="fa-solid fa-video"></i> <span>Start camera</span></button></div>
           <label class="fp-use"><input type="checkbox" id="fpFeed" checked> <span>Use this reading on the dashboard, history and alerts</span></label>
           <p class="note">While this is ticked the camera keeps running on the other pages (keep your finger on the lens). Come back here and press Stop camera to turn it off.</p>
           <p class="conn-note" id="fpNote" hidden></p>
