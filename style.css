@@ -540,3 +540,4 @@ body.in-call{overflow:hidden}
 .fp-warn{margin:14px 0 0}
 @media (max-width:1180px){.fp-grid{grid-template-columns:1fr}}
 .fp-btns{margin:6px 0 16px}.btn.fp-big{padding:14px 28px;font-size:1.1rem}
+a.conn-btn{text-decoration:none}
